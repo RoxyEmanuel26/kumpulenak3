@@ -51,16 +51,26 @@ export default function PrivacyPage() {
           from the Library tab.
         </p>
 
-        <h2 className="text-xl font-bold mt-6 text-white/90">2. Cookies</h2>
+        <h2 className="text-xl font-bold mt-6 text-white/90">2. Cookies &amp; Third-Party Advertising</h2>
         <p className="text-sm text-foreground/80 leading-relaxed">
-          This platform does not set any tracking, advertising, or persistent session cookies. No third-party 
-          tracking scripts are embedded.
+          LustHub does not require user accounts and does not collect personally identifiable information (PII) such as
+          your name, email address, or billing details. However, to keep the platform free, we partner with third-party
+          advertising networks — including <strong className="text-white/90">Adsterra</strong> — to serve display,
+          native, social bar, smartlink, and popunder advertisements.
+        </p>
+        <p className="text-sm text-foreground/80 leading-relaxed">
+          When you visit LustHub, third-party advertising vendors may place or read pseudonymous cookies and similar
+          browser technologies (such as a pseudonymous unique identifier, browser/device user agent, timestamp, and
+          ad impression or click counts) to deliver ads based on prior visits, manage frequency capping, and prevent
+          fraud. You can disable, restrict, or delete cookies at any time through your browser settings.
         </p>
 
-        <h2 className="text-xl font-bold mt-6 text-white/90">3. Third-Party Integrations</h2>
+        <h2 className="text-xl font-bold mt-6 text-white/90">3. Third-Party Video Embeds &amp; Analytics</h2>
         <p className="text-sm text-foreground/80 leading-relaxed">
-          All video streams utilize standard iframe embeds directly from original suppliers. Please refer to 
-          each platform&apos;s privacy policy for details on external player tracking.
+          All video streams utilize standard iframe embeds directly from original third-party suppliers. Please refer
+          to each supplier&apos;s privacy policy for details on external video player cookies or data handling. We also
+          use privacy-focused, cookieless aggregate web analytics (<strong className="text-white/90">Plausible Analytics</strong>)
+          to measure general traffic trends without collecting PII or cross-site tracking cookies.
         </p>
       </div>
     </>

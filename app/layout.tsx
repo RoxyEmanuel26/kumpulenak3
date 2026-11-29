@@ -91,7 +91,8 @@ export default function RootLayout({
         </UIProvider>
 
         {/* ── Adsterra Sitewide Ads ──────────────────────────────────────────
-            Loads Popunder + Social Bar once per session across all pages.
+            Loads Social Bar once per session across all pages.
+            Popunder is mounted exclusively on /watch/* via AdsterraPopunder.
             strategy="afterInteractive" ensures LCP is never blocked.
         ─────────────────────────────────────────────────────────────────── */}
         <AdsterraSitewide />

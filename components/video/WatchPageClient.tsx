@@ -9,7 +9,7 @@ import { useUI } from "../layout/UIContext";
 import {
   ThumbsUp, 
   ThumbsDown,
-  Download,
+  ExternalLink,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -273,16 +273,19 @@ export function WatchPageClient({
                   />
                 </div>
 
-                {/* Primary Download Smartlink CTA — full-width on tiny phones, compact pill on sm+ */}
+                {/* Primary Smartlink Sponsored CTA — full-width on tiny phones, compact pill on sm+ */}
                 <a
                   href="https://apiguinee.org/4/217e85c96daa47caf53c19c87f6e7c6d"
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener noreferrer nofollow sponsored"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 sm:px-5 h-10 bg-[#E11D48] hover:bg-[#BE123C] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold rounded-full transition-all duration-200 cursor-pointer shadow-[0_8px_24px_-8px_rgba(225,29,72,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
-                  onClick={() => trackEvent("download_click", { video: video.id })}
+                  onClick={() => trackEvent("smartlink_click", { video: video.id })}
                 >
-                  <Download className="w-4 h-4 stroke-[2.25]" />
-                  <span>Download HD Video</span>
+                  <ExternalLink className="w-4 h-4 stroke-[2.25]" />
+                  <span>Watch Partner Offer</span>
+                  <span className="ml-0.5 px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-black/25 text-white/90">
+                    Ad
+                  </span>
                 </a>
               </div>
 
