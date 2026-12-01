@@ -3,6 +3,26 @@ import { EpornerAPI } from "../api/eporner";
 import { buildWatchUrl, extractVideoId } from "./slug";
 
 const EPORNER_ID_REGEX = /^[a-zA-Z0-9]{4,20}$/;
+const DB_LOOKUP_TIMEOUT_MS = 5_000;
+
+async function queryVideoWithTimeout(videoId: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      sql`
+        SELECT id, title, status
+        FROM "Video"
+        WHERE id = ${videoId}
+        LIMIT 1
+      `,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("DB lookup timeout")), DB_LOOKUP_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 /**
  * Resolves a legacy video/watch ID straight to its canonical `/watch/{slug}-{id}` path
@@ -13,12 +33,7 @@ export async function resolveCanonicalWatchPath(rawId: string): Promise<string |
   if (!EPORNER_ID_REGEX.test(videoId)) return null;
 
   try {
-    const rows = await sql`
-      SELECT id, title, status
-      FROM "Video"
-      WHERE id = ${videoId}
-      LIMIT 1
-    `;
+    const rows = await queryVideoWithTimeout(videoId);
     if (rows && rows.length > 0) {
       const row = rows[0];
       if (row.status !== "ACTIVE") return null;
@@ -27,7 +42,7 @@ export async function resolveCanonicalWatchPath(rawId: string): Promise<string |
       return buildWatchUrl(row.id as string, (row.title as string) || "");
     }
   } catch {
-    // Fall back to Eporner API when local DB is unavailable or uninitialized
+    // Fall back to Eporner API when local DB is unavailable, slow, or uninitialized
   }
 
   const video = await EpornerAPI.getById(videoId);

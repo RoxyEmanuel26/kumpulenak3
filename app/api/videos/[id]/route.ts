@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/eporner";
 
 const VIDEO_API_CACHE_HEADER = "public, s-maxage=3600, stale-while-revalidate=86400";
+const EPORNER_ID_REGEX = /^[a-zA-Z0-9]{4,20}$/;
 
 export async function GET(
   request: NextRequest,
@@ -19,6 +20,13 @@ export async function GET(
   try {
     const resolvedParams = await params;
     const { id } = resolvedParams;
+
+    if (!EPORNER_ID_REGEX.test(id)) {
+      return NextResponse.json(
+        { error: "Invalid video ID." },
+        { status: 404, headers: { "Cache-Control": "no-store" } }
+      );
+    }
 
     const cacheKey = `db:api-video:${id}`;
     const memHit = getDbCache<Record<string, unknown>>(cacheKey);
@@ -57,7 +65,15 @@ export async function GET(
       console.warn(`[VideoDetailsAPI] DB lookup failed for ${id}, falling back to Eporner:`, (dbErr as Error).message);
     }
 
-    if (!video || video.status !== "ACTIVE") {
+    // Hard block videos explicitly marked REMOVED or DRAFT in our DB — never resurrect via Eporner fallback.
+    if (video && video.status !== "ACTIVE") {
+      return NextResponse.json(
+        { error: "Video not found or is no longer active." },
+        { status: 404, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (!video) {
       // Fallback: If not in local DB (e.g. hasn't synced yet, or DB was reset but local storage remains),
       // fetch directly from Eporner API to serve basic metadata needed by ContinueWatching.
       try {

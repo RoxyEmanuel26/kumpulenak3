@@ -143,13 +143,11 @@ type WatchCacheRecord =
 
 const getCachedVideoById = cache(async (id: string) => {
   const cacheKey = `db:watch:${id}`;
-  const memHit = getDbCache<WatchCacheRecord>(cacheKey);
 
-  if (memHit) {
-    if (memHit.status === "blocked") {
-      return null;
-    }
-    // Respect 6-hour cached checkVideoStatus; only updates DB if upstream removed it
+  const verifyStillAliveUpstream = async (): Promise<boolean> => {
+    // Respect 2-hour cached checkVideoStatus; only updates DB if upstream removed it.
+    // Runs outside DB coalesceInFlight so Neon cold-start (4-10s) + upstream check (4-6s)
+    // can never combine to exceed the 12s in-flight timer and crash SSR with HTTP 500.
     const upstreamStatus = await EpornerAPI.checkVideoStatus(id);
     if (upstreamStatus === "removed") {
       await sql`UPDATE "Video" SET status = 'REMOVED', "updatedAt" = NOW() WHERE id = ${id}`.catch((e) =>
@@ -158,64 +156,71 @@ const getCachedVideoById = cache(async (id: string) => {
       invalidateVideoCaches(id);
       setDbCache(cacheKey, { status: "blocked" }, DB_NEGATIVE_CACHE_TTL);
       invalidateSitemapCache();
+      return false;
+    }
+    return true;
+  };
+
+  const memHit = getDbCache<WatchCacheRecord>(cacheKey);
+
+  if (memHit) {
+    if (memHit.status === "blocked") {
       return null;
     }
-    return memHit.video;
+    return (await verifyStillAliveUpstream()) ? memHit.video : null;
   }
 
   let dbErrored = false;
-  const dbRecord = await coalesceInFlight(cacheKey, async (): Promise<WatchCacheRecord | null> => {
-    try {
-      // We select status to check if it's explicitly marked as REMOVED/DRAFT
-      const rows = await sql`SELECT *, "aiDescription" FROM "Video" WHERE id = ${id} LIMIT 1`;
-      if (rows && rows.length > 0) {
-        const dbVideo = rows[0];
+  let dbRecord: WatchCacheRecord | null = null;
+  try {
+    dbRecord = await coalesceInFlight(cacheKey, async (): Promise<WatchCacheRecord | null> => {
+      try {
+        // We select status to check if it's explicitly marked as REMOVED/DRAFT
+        const rows = await sql`SELECT *, "aiDescription" FROM "Video" WHERE id = ${id} LIMIT 1`;
+        if (rows && rows.length > 0) {
+          const dbVideo = rows[0];
 
-        // If the video exists in our DB but is not ACTIVE (e.g. DRAFT/Spam or REMOVED),
-        // we must hard block it. Do NOT fall back to Eporner API.
-        if (dbVideo.status !== "ACTIVE") {
-          setDbCache(cacheKey, { status: "blocked" }, DB_NEGATIVE_CACHE_TTL);
-          return { status: "blocked" };
+          // If the video exists in our DB but is not ACTIVE (e.g. DRAFT/Spam or REMOVED),
+          // we must hard block it. Do NOT fall back to Eporner API.
+          if (dbVideo.status !== "ACTIVE") {
+            setDbCache(cacheKey, { status: "blocked" }, DB_NEGATIVE_CACHE_TTL);
+            return { status: "blocked" };
+          }
+
+          const mapped = {
+            ...mapDbVideoToEporner(dbVideo as Record<string, unknown>),
+            seoDescription: (dbVideo.aiDescription as string | null) ?? null,
+          };
+          const entry: WatchCacheRecord = { status: "active", video: mapped };
+          setDbCache(cacheKey, entry, DB_VIDEO_CACHE_TTL);
+          return entry;
         }
-
-        // Self-healing upstream check: if Eporner permanently deleted this video between
-        // daily cron runs, immediately mark it REMOVED in DB and return 404 so Googlebot
-        // never crawls a 200 OK watch page pointing to /embed404/ and dead 404 thumbnails.
-        const upstreamStatus = await EpornerAPI.checkVideoStatus(id);
-        if (upstreamStatus === "removed") {
-          await sql`UPDATE "Video" SET status = 'REMOVED', "updatedAt" = NOW() WHERE id = ${id}`.catch((e) =>
-            console.warn(`[WatchPage] Failed to self-heal REMOVED status for ${id}:`, e)
-          );
-          invalidateVideoCaches(id);
-          setDbCache(cacheKey, { status: "blocked" }, DB_NEGATIVE_CACHE_TTL);
-          invalidateSitemapCache();
-          return { status: "blocked" };
+        return null;
+      } catch (err: any) {
+        dbErrored = true;
+        if (err?.code === "42P01") {
+          // 42P01 = undefined_table (Database table "Video" does not exist yet)
+          // Only warn concisely so terminal log stays clean; will automatically fallback to Eporner API
+          console.warn("[WatchPage] Database table 'Video' not yet created (run 'npm run db:push' on server to initialize). Falling back to Eporner API.");
+        } else {
+          console.error("[WatchPage] Error fetching video from DB:", err);
         }
-
-        const mapped = {
-          ...mapDbVideoToEporner(dbVideo as Record<string, unknown>),
-          seoDescription: (dbVideo.aiDescription as string | null) ?? null,
-        };
-        const entry: WatchCacheRecord = { status: "active", video: mapped };
-        setDbCache(cacheKey, entry, DB_VIDEO_CACHE_TTL);
-        return entry;
+        return null;
       }
-      return null;
-    } catch (err: any) {
-      dbErrored = true;
-      if (err?.code === "42P01") {
-        // 42P01 = undefined_table (Database table "Video" does not exist yet)
-        // Only warn concisely so terminal log stays clean; will automatically fallback to Eporner API
-        console.warn("[WatchPage] Database table 'Video' not yet created (run 'npm run db:push' on server to initialize). Falling back to Eporner API.");
-      } else {
-        console.error("[WatchPage] Error fetching video from DB:", err);
-      }
-      return null;
-    }
-  });
+    });
+  } catch (err) {
+    // Guard against coalesceInFlight 12s timeout rejection during Neon cold starts so
+    // /watch/[id] gracefully falls back to Eporner API instead of throwing HTTP 500.
+    dbErrored = true;
+    console.warn(`[WatchPage] Coalesced DB lookup timed out for ${id}:`, (err as Error).message);
+    dbRecord = null;
+  }
 
   if (dbRecord) {
-    return dbRecord.status === "blocked" ? null : dbRecord.video;
+    if (dbRecord.status === "blocked") {
+      return null;
+    }
+    return (await verifyStillAliveUpstream()) ? dbRecord.video : null;
   }
 
   // Fallback to Eporner if not in local DB or DB temporarily failed

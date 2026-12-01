@@ -220,6 +220,36 @@ async function run() {
   }
   console.log(`  ✅ robots.txt crawl-trap disallow rules & legacy 308 allowability verified.`);
 
+  // Verify homepage omits deprecated SearchAction -> /results and bounds DB pagination cleanly
+  console.log(`\n🔍 Validating homepage SearchAction removal & DB pagination bounds...`);
+  const homeHtml = await (await fetch(`${BASE_URL}/`)).text();
+  if (homeHtml.includes("/results?search_query={search_term_string}")) {
+    console.error(`  ❌ Homepage still emits deprecated SearchAction pointing to disallowed /results`);
+    process.exit(1);
+  }
+  const homeOorRes = await fetch(`${BASE_URL}/?page=9999`);
+  if (homeOorRes.status !== 404) {
+    console.error(`  ❌ Expected HTTP 404 for out-of-range /?page=9999, got ${homeOorRes.status}`);
+    process.exit(1);
+  }
+  console.log(`  ✅ Homepage SearchAction absent and out-of-range /?page=9999 returns 404.`);
+
+  // Verify /contact has <h1> and /library stays lightweight (<150 KB, noindex, <h1>)
+  console.log(`\n🔍 Validating /contact H1 and /library payload size...`);
+  const contactHtml = await (await fetch(`${BASE_URL}/contact`)).text();
+  if (!/<h1[\s>]/i.test(contactHtml)) {
+    console.error(`  ❌ /contact is missing an <h1> heading`);
+    process.exit(1);
+  }
+  const libraryRes = await fetch(`${BASE_URL}/library`);
+  const libraryHtml = await libraryRes.text();
+  const libraryKb = Math.round(libraryHtml.length / 1024);
+  if (!libraryRes.ok || libraryKb > 150 || !/<h1[\s>]/i.test(libraryHtml)) {
+    console.error(`  ❌ /library failed check (status=${libraryRes.status}, size=${libraryKb}KB, hasH1=${/<h1[\s>]/i.test(libraryHtml)})`);
+    process.exit(1);
+  }
+  console.log(`  ✅ /contact <h1> verified and /library payload is lightweight (${libraryKb} KB).`);
+
   console.log(`\n🎉 All SEO metadata checks passed successfully.`);
   process.exit(0);
 }

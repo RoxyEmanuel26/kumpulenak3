@@ -90,8 +90,22 @@ export default async function UserHome({
     return notFound();
   }
   const query = rawQuery?.trim() || "all";
-  const order = (resolvedSearchParams.order as "latest" | "top-weekly" | "top-monthly" | "most-popular" | "longest" | "shortest") || "latest";
-  const lq = parseInt(resolvedSearchParams.lq || "1") as 0 | 1 | 2;
+  const VALID_ORDERS = new Set([
+    "latest",
+    "top-weekly",
+    "top-monthly",
+    "most-popular",
+    "longest",
+    "shortest",
+  ] as const);
+  const order = (
+    resolvedSearchParams.order &&
+    VALID_ORDERS.has(resolvedSearchParams.order as "latest" | "top-weekly" | "top-monthly" | "most-popular" | "longest" | "shortest")
+      ? resolvedSearchParams.order
+      : "latest"
+  ) as "latest" | "top-weekly" | "top-monthly" | "most-popular" | "longest" | "shortest";
+  const lqRaw = resolvedSearchParams.lq?.trim();
+  const lq: 0 | 1 | 2 = lqRaw === "0" ? 0 : lqRaw === "2" ? 2 : 1;
   const per_page = 30; 
 
   const showFeaturedRow = page === 1 && order === "latest" && query === "all";
@@ -100,24 +114,39 @@ export default async function UserHome({
   let featuredVideos = showFeaturedRow ? await getCuratedDbVideos({ limit: 8 }) : [];
   let rawVideos: Awaited<ReturnType<typeof getCuratedDbVideos>> = [];
   let totalPages = 1;
+  let dbCatalogActive = false;
 
   if (useCuratedDb) {
     // Serve curated, sitemap-listed, DMCA-monitored DB videos first so Googlebot focuses
     // crawl budget on our durable catalog instead of ephemeral 0-view Eporner uploads.
+    const dbOrder = order === "most-popular" ? "most-popular" : "latest";
     const dbFeed = await getCuratedDbFeed({
       page,
       perPage: showFeaturedRow ? per_page + 8 : per_page,
-      order: order === "most-popular" ? "most-popular" : "latest",
+      order: dbOrder,
     });
-    if (dbFeed.videos.length >= 12) {
+    if (dbFeed.totalCount > 0 && dbFeed.videos.length > 0) {
+      dbCatalogActive = true;
       rawVideos = dbFeed.videos;
       // Compute totalPages consistently using per_page (30) across all pages so
-      // Page 1 and Page 2+ never report conflicting page counts.
+      // Page 1 and Page 2..N never report conflicting page counts or jump to Eporner API.
       totalPages = Math.max(1, Math.ceil(dbFeed.totalCount / per_page));
+    } else if (page > 1 && dbFeed.videos.length === 0) {
+      // Distinguish out-of-range pagination on a healthy DB catalog (true 404)
+      // from a genuinely unreachable DB (fallback to EpornerAPI).
+      const page1Feed = await getCuratedDbFeed({
+        page: 1,
+        perPage: per_page,
+        order: dbOrder,
+      });
+      if (page1Feed.totalCount > 0) {
+        dbCatalogActive = true;
+        totalPages = Math.max(1, Math.ceil(page1Feed.totalCount / per_page));
+      }
     }
   }
 
-  if (rawVideos.length === 0) {
+  if (!dbCatalogActive && rawVideos.length === 0) {
     const res = await EpornerAPI.search({
       query,
       page,
@@ -158,7 +187,8 @@ export default async function UserHome({
 
   // ── WebSite + Organization JSON-LD ────────────────────────────────────────
   // @graph bundles both types in one script tag to avoid multiple LD+JSON blocks.
-  // WebSite enables Sitelinks Searchbox; Organization anchors the brand entity.
+  // SearchAction is omitted: Google discontinued Sitelinks Searchbox (Nov 2024)
+  // and /results is intentionally disallowed in robots.txt.
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -169,14 +199,6 @@ export default async function UserHome({
         "url": SITE_URL,
         "inLanguage": "en",
         "description": "Free HD porn videos updated daily. No registration required.",
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": {
-            "@type": "EntryPoint",
-            "urlTemplate": `${SITE_URL}/results?search_query={search_term_string}`,
-          },
-          "query-input": "required name=search_term_string",
-        },
       },
       {
         "@type": "Organization",

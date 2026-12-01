@@ -145,7 +145,7 @@ export async function generateSitemapsWithMeta(): Promise<{
 
     const videoChunks = Math.ceil(videoCount / CHUNK_SIZE);
     const sitemaps: SitemapSegmentRef[] = [
-      { id: 0, lastModified: nowIso }, // Static routes + categories
+      { id: 0, lastModified: latestModIso ?? nowIso }, // Static routes + categories
       ...Array.from({ length: videoChunks }, (_, i) => ({
         id: i + 1,
         lastModified: latestModIso ?? nowIso,

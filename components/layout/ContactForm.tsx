@@ -46,9 +46,9 @@ export function ContactForm() {
               <span className="text-xs font-mono font-bold tracking-widest text-primary uppercase bg-primary/10 px-3 py-1 rounded-full border border-primary/20">
                 CONTACT US
               </span>
-              <h2 className="text-2xl md:text-3xl font-extrabold text-white mt-2">
+              <h1 className="text-2xl md:text-3xl font-extrabold text-white mt-2">
                 Send Message to Administrator
-              </h2>
+              </h1>
               <p className="text-xs text-muted-foreground">
                 Ask questions, leave suggestions, or report system aggregator bugs.
               </p>

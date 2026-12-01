@@ -41,6 +41,7 @@ import { Clock, Play } from "lucide-react";
 import { useUI } from "@/components/layout/UIContext";
 import { Analytics } from "@/lib/analytics";
 import { buildWatchUrl } from "@/lib/video/slug";
+import { toProxiedThumbUrl } from "@/lib/video/thumb-url";
 
 const MAX_DISPLAY = 4;
 
@@ -96,7 +97,7 @@ export function ContinueWatching() {
               
               details[id] = {
                 title: data.title || "",
-                thumbnail,
+                thumbnail: thumbnail ? toProxiedThumbUrl(thumbnail, "") || thumbnail : "",
               };
             }
           })
