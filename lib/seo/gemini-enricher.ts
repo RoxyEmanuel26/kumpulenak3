@@ -91,7 +91,10 @@ export async function processBatchWithGemini(
   customConfig?: EnrichmentConfig
 ): Promise<{ enrichedCount: number; rejectedCount: number; failedCount: number }> {
   const apiKey = customConfig?.apiKey || process.env.GEMINI_API_KEY;
-  const model = customConfig?.model || process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const primaryModel = customConfig?.model || process.env.GEMINI_MODEL || "gemini-3.5-flash";
+  const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
+  const candidateModels =
+    primaryModel === fallbackModel ? [primaryModel] : [primaryModel, fallbackModel];
 
   if (!apiKey) {
     console.warn("\n⚠️ [GeminiEnricher] GEMINI_API_KEY is not configured. Skipping AI generation.");
@@ -102,8 +105,6 @@ export async function processBatchWithGemini(
   if (videos.length === 0) {
     return { enrichedCount: 0, rejectedCount: 0, failedCount: 0 };
   }
-
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
   const promptText = `
 You are an expert technical SEO copywriter for an adult video platform.
@@ -135,49 +136,76 @@ Strict Editorial Guidelines:
 `;
 
   let responseJson: any = null;
-  let attempts = 0;
-  const maxRetries = 3;
+  let usedModel = primaryModel;
 
-  while (attempts <= maxRetries) {
-    try {
-      attempts++;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: {
-            temperature: 0.3,
-            responseMimeType: "application/json",
-          },
-        }),
-      });
+  for (let mIdx = 0; mIdx < candidateModels.length; mIdx++) {
+    const activeModel = candidateModels[mIdx];
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${apiKey}`;
+    const maxRetries = mIdx === 0 && candidateModels.length > 1 ? 2 : 3;
+    let attempts = 0;
+    let transientStatus: number | null = null;
 
-      if (res.status === 429 || res.status === 503) {
-        const delay = Math.pow(2, attempts) * 1000;
-        console.warn(`[GeminiEnricher] Transient HTTP ${res.status} encountered. Retrying in ${delay / 1000}s...`);
-        await new Promise((r) => setTimeout(r, delay));
-        continue;
+    while (attempts <= maxRetries) {
+      try {
+        attempts++;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature: 0.3,
+              responseMimeType: "application/json",
+            },
+          }),
+        });
+
+        if (res.status === 429 || res.status === 503) {
+          transientStatus = res.status;
+          if (attempts <= maxRetries) {
+            const delay = Math.pow(2, attempts) * 1000;
+            console.warn(
+              `[GeminiEnricher] ${activeModel} transient HTTP ${res.status}. Retrying in ${delay / 1000}s...`
+            );
+            await new Promise((r) => setTimeout(r, delay));
+            continue;
+          }
+          break;
+        }
+
+        if (!res.ok) {
+          const errText = await res.text();
+          console.error(`[GeminiEnricher] ${activeModel} returned error ${res.status}:`, errText);
+          return { enrichedCount: 0, rejectedCount: 0, failedCount: videos.length };
+        }
+
+        const data = await res.json();
+        const parts: Array<{ text?: string; thought?: boolean }> =
+          data?.candidates?.[0]?.content?.parts ?? [];
+        const rawText =
+          parts.find((p) => !p.thought && typeof p.text === "string")?.text ?? parts[0]?.text;
+        if (!rawText) throw new Error("Empty candidate text in Gemini response");
+
+        responseJson = JSON.parse(rawText);
+        usedModel = activeModel;
+        break;
+      } catch (err) {
+        if (attempts > maxRetries) {
+          console.error(`[GeminiEnricher] ${activeModel} max retries exhausted:`, err);
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 2000));
       }
+    }
 
-      if (!res.ok) {
-        const errText = await res.text();
-        console.error(`[GeminiEnricher] Gemini API returned error ${res.status}:`, errText);
-        return { enrichedCount: 0, rejectedCount: 0, failedCount: videos.length };
-      }
-
-      const data = await res.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) throw new Error("Empty candidate text in Gemini response");
-
-      responseJson = JSON.parse(rawText);
+    if (Array.isArray(responseJson)) {
       break;
-    } catch (err) {
-      if (attempts > maxRetries) {
-        console.error("[GeminiEnricher] Max retries exhausted:", err);
-        return { enrichedCount: 0, rejectedCount: 0, failedCount: videos.length };
-      }
-      await new Promise((r) => setTimeout(r, 2000));
+    }
+
+    if (mIdx + 1 < candidateModels.length) {
+      console.warn(
+        `[GeminiEnricher] ${activeModel} unavailable (${transientStatus ? `HTTP ${transientStatus}` : "parse/network error"}); failing over to ${candidateModels[mIdx + 1]}...`
+      );
     }
   }
 
@@ -212,7 +240,7 @@ Strict Editorial Guidelines:
         tags: item.tags || [],
         faq: item.faq || [],
         status: "rejected",
-        model,
+        model: usedModel,
         generated_at: new Date().toISOString(),
         attempts: 1,
         rejection_reason: rejectionReason,
@@ -229,7 +257,7 @@ Strict Editorial Guidelines:
         tags: item.tags,
         faq: item.faq,
         status: "enriched",
-        model,
+        model: usedModel,
         generated_at: new Date().toISOString(),
         attempts: 1,
       });
