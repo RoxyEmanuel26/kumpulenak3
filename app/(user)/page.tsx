@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { EpornerAPI, getCuratedDbVideos } from "@/lib/api/eporner";
+import { EpornerAPI, getCuratedDbFeed, getCuratedDbVideos, isLowQualityVideoTitle } from "@/lib/api/eporner";
 import { VideoGrid } from "@/components/video/VideoGrid";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -17,42 +17,61 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.lusthub.web.id"
 // 1800 seconds = 30 minutes — appropriate for a "latest videos" feed.
 export const revalidate = 1800;
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "LustHub — Free HD Porn Videos",
-  },
-  description: "Watch the latest and most popular free HD porn videos on LustHub. New videos added daily, free streaming, no registration required.",
-  alternates: {
-    canonical: SITE_URL,
-    languages: {
-      "x-default": SITE_URL,
-      en: SITE_URL,
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    order?: string;
+    lq?: string;
+  }>;
+}): Promise<Metadata> {
+  const resolved = await searchParams;
+  const page = parsePositivePage(resolved.page) ?? 1;
+  const order = resolved.order || "latest";
+  const hasQuery = Boolean(resolved.q?.trim() && resolved.q.trim() !== "all");
+  const hasNonDefaultLq = Boolean(resolved.lq && resolved.lq !== "1");
+  const isCleanHome = page === 1 && order === "latest" && !hasQuery && !hasNonDefaultLq;
+
+  return {
+    title: {
+      absolute: "LustHub — Free HD Porn Videos",
     },
-  },
-  openGraph: {
-    title: "LustHub — Free HD Porn Videos",
     description: "Watch the latest and most popular free HD porn videos on LustHub. New videos added daily, free streaming, no registration required.",
-    type: "website",
-    locale: "en_US",
-    alternateLocale: ["en_GB", "de_DE", "fr_FR", "es_ES", "ja_JP", "ko_KR", "id_ID"],
-    url: SITE_URL,
-    siteName: "LustHub",
-    images: [
-      {
-        url: "/logo.webp",
-        width: 512,
-        height: 512,
-        alt: "LustHub — Free HD Porn Videos",
+    robots: isCleanHome ? { index: true, follow: true } : { index: false, follow: true },
+    alternates: {
+      canonical: SITE_URL,
+      languages: {
+        "x-default": SITE_URL,
+        en: SITE_URL,
       },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "LustHub — Free HD Porn Videos",
-    description: "Watch the latest and most popular free HD porn videos on LustHub. New videos added daily, free streaming, no registration required.",
-    images: ["/logo.webp"],
-  },
-};
+    },
+    openGraph: {
+      title: "LustHub — Free HD Porn Videos",
+      description: "Watch the latest and most popular free HD porn videos on LustHub. New videos added daily, free streaming, no registration required.",
+      type: "website",
+      locale: "en_US",
+      alternateLocale: ["en_GB", "de_DE", "fr_FR", "es_ES", "ja_JP", "ko_KR", "id_ID"],
+      url: SITE_URL,
+      siteName: "LustHub",
+      images: [
+        {
+          url: "/logo.webp",
+          width: 512,
+          height: 512,
+          alt: "LustHub — Free HD Porn Videos",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "LustHub — Free HD Porn Videos",
+      description: "Watch the latest and most popular free HD porn videos on LustHub. New videos added daily, free streaming, no registration required.",
+      images: ["/logo.webp"],
+    },
+  };
+}
 
 export default async function UserHome({
   searchParams,
@@ -76,24 +95,50 @@ export default async function UserHome({
   const per_page = 30; 
 
   const showFeaturedRow = page === 1 && order === "latest" && query === "all";
+  const useCuratedDb = query === "all" && (order === "latest" || order === "most-popular");
 
-  const [res, featuredVideos] = await Promise.all([
-    EpornerAPI.search({
+  let featuredVideos = showFeaturedRow ? await getCuratedDbVideos({ limit: 8 }) : [];
+  let rawVideos: Awaited<ReturnType<typeof getCuratedDbVideos>> = [];
+  let totalPages = 1;
+
+  if (useCuratedDb) {
+    // Serve curated, sitemap-listed, DMCA-monitored DB videos first so Googlebot focuses
+    // crawl budget on our durable catalog instead of ephemeral 0-view Eporner uploads.
+    const dbFeed = await getCuratedDbFeed({
+      page,
+      perPage: showFeaturedRow ? per_page + 8 : per_page,
+      order: order === "most-popular" ? "most-popular" : "latest",
+    });
+    if (dbFeed.videos.length >= 12) {
+      rawVideos = dbFeed.videos;
+      // Compute totalPages consistently using per_page (30) across all pages so
+      // Page 1 and Page 2+ never report conflicting page counts.
+      totalPages = Math.max(1, Math.ceil(dbFeed.totalCount / per_page));
+    }
+  }
+
+  if (rawVideos.length === 0) {
+    const res = await EpornerAPI.search({
       query,
       page,
       per_page,
       order,
       lq,
-    }),
-    showFeaturedRow ? getCuratedDbVideos({ limit: 8 }) : Promise.resolve([]),
-  ]);
+    });
+    const fetched = res?.videos || [];
+    const qualityFiltered = fetched.filter((v) => !isLowQualityVideoTitle(v.title));
+    rawVideos = qualityFiltered.length >= 12 ? qualityFiltered : fetched;
+    totalPages = res?.total_pages || 1;
+  }
+
+  if (showFeaturedRow && featuredVideos.length === 0 && rawVideos.length > 0) {
+    featuredVideos = rawVideos.slice(0, 8);
+  }
 
   const featuredIdSet = new Set(featuredVideos.map((v) => v.id));
-  const rawVideos = res?.videos || [];
   const videos = showFeaturedRow && featuredVideos.length > 0
-    ? rawVideos.filter((v) => !featuredIdSet.has(v.id))
-    : rawVideos;
-  const totalPages = res?.total_pages || 1;
+    ? rawVideos.filter((v) => !featuredIdSet.has(v.id)).slice(0, per_page)
+    : rawVideos.slice(0, per_page);
 
   // Prevent Soft 404 on explicit query/pagination variants while keeping bare `/` resilient
   const hasExplicitQuery = Boolean(rawQuery?.trim() && rawQuery.trim() !== "all");
@@ -234,6 +279,7 @@ export default async function UserHome({
                 <Link
                   key={tab.value}
                   href={tab.href}
+                  rel={tab.href.includes("?order=") ? "nofollow" : undefined}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 whitespace-nowrap transition-all ${
                     isActive
                       ? "bg-[#f6396c] text-white font-semibold shadow-[0_6px_18px_-6px_rgba(246,57,108,0.65)]"
@@ -280,6 +326,7 @@ export default async function UserHome({
             {page > 1 ? (
               <Link
                 href={getPageUrl(page - 1)}
+                rel={page > 2 ? "nofollow" : undefined}
                 className="flex items-center gap-1 px-4 py-2 rounded-lg bg-[#272727] hover:bg-[#3F3F3F] text-xs transition-colors text-white cursor-pointer border border-white/5"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -303,6 +350,7 @@ export default async function UserHome({
             {page < totalPages ? (
               <Link
                 href={getPageUrl(page + 1)}
+                rel="nofollow"
                 className="flex items-center gap-1 px-4 py-2 rounded-lg bg-[#272727] hover:bg-[#3F3F3F] text-xs transition-colors text-white cursor-pointer border border-white/5"
               >
                 <span>Next</span>

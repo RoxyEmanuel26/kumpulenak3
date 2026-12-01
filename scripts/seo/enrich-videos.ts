@@ -44,13 +44,52 @@ async function runEnrichment() {
     }
   }
 
-  // Fetch live homepage & Tier-1 category page-1 videos FIRST (highest crawl frequency
-  // in GSC), followed by broad popular/weekly/latest feeds for depth.
-  console.log("\n📡 Fetching candidate videos (Homepage + 16 Tier-1 categories first)...");
+  // Prioritize un-enriched sitemap-eligible videos ALREADY in Neon DB FIRST
+  // (converting the 1,500+ generic template sitemap descriptions into rich unique copy),
+  // followed by live homepage & Tier-1 top-monthly category feeds for depth.
+  console.log("\n📡 Gathering candidate videos (Un-enriched DB sitemap videos first)...");
   const existingStore = await getAllEnrichedVideosAsync();
 
   const candidateMap = new Map<string, VideoInputItem>();
   const fullVideoMap = new Map<string, EpornerVideo>();
+
+  if (process.env.DATABASE_URL) {
+    try {
+      const dbCandidates = await sql`
+        SELECT v.id, v.title, v.keywords, v."lengthMin", v.views
+        FROM "Video" v
+        LEFT JOIN "SeoEnrichment" se
+          ON se."videoId" = v.id AND se.status = 'enriched'
+        WHERE v.status = 'ACTIVE'
+          AND v."aiSpamFlag" = false
+          AND v."aiScoreSpam" < 65
+          AND LENGTH(TRIM(v.title)) >= 12
+          AND v.title !~* '(https?://|www\\.|\\.(com|net|org|xyz|tv|cc|io|ru|me|site|online))'
+          AND LOWER(TRIM(v.title)) NOT IN ('3xxx', 'p4wgp0v', 'xxxraw', 'chatu video', 'webcam show', 'hd video')
+          AND se."videoId" IS NULL
+        ORDER BY
+          (v."aiDescription" IS NULL OR v."aiDescription" ILIKE '%Find more of the best Eporner videos catalog%') DESC,
+          v.views DESC,
+          v."addedAt" DESC NULLS LAST
+        LIMIT 150
+      `;
+      for (const row of dbCandidates) {
+        const id = row.id as string;
+        if (id && !candidateMap.has(id)) {
+          candidateMap.set(id, {
+            id,
+            title: (row.title as string) || "",
+            keywords: (row.keywords as string) || "",
+            length_min: (row.lengthMin as string) || "",
+            views: Number(row.views) || 0,
+          });
+        }
+      }
+      console.log(`   -> Queued ${candidateMap.size} un-enriched sitemap videos directly from Neon DB.`);
+    } catch (dbErr) {
+      console.warn("   -> Could not fetch DB candidates, continuing with API feeds:", (dbErr as Error).message);
+    }
+  }
 
   const ingest = (videos: EpornerVideo[] | undefined) => {
     if (!Array.isArray(videos)) return;
@@ -68,17 +107,17 @@ async function runEnrichment() {
     }
   };
 
-  // 1. Homepage page 1 (exact params used by app/(user)/page.tsx)
+  // 1. Homepage page 1 fallback candidates
   const homeRes = await EpornerAPI.search({
     query: "all",
     page: 1,
     per_page: 30,
-    order: "latest",
+    order: "top-monthly",
     lq: 1,
   }).catch(() => null);
   ingest(homeRes?.videos);
 
-  // 2. All Tier-1 category page 1s (exact params used by app/(user)/category/[slug]/page.tsx)
+  // 2. All Tier-1 category page 1s (aligned with top-monthly evergreen videos)
   const CAT_CONCURRENCY = 4;
   for (let i = 0; i < TIER1_CATEGORIES.length; i += CAT_CONCURRENCY) {
     const chunk = TIER1_CATEGORIES.slice(i, i + CAT_CONCURRENCY);
@@ -88,7 +127,7 @@ async function runEnrichment() {
           query: cat.name,
           page: 1,
           per_page: 30,
-          order: "latest",
+          order: "top-monthly",
         }).catch(() => null)
       )
     );
@@ -167,7 +206,16 @@ async function runEnrichment() {
       for (const b of batch) {
         if (updatedStore[b.id]?.status !== "enriched") continue;
         const full = fullVideoMap.get(b.id);
-        if (!full) continue;
+        if (!full) {
+          // Video already exists in DB — backfill clean aiDescription if currently generic/null
+          await sql`
+            UPDATE "Video"
+            SET "aiDescription" = ${updatedStore[b.id].summary}, "updatedAt" = NOW()
+            WHERE id = ${b.id}
+              AND ("aiDescription" IS NULL OR "aiDescription" ILIKE '%Find more of the best Eporner videos catalog%')
+          `.catch(() => {});
+          continue;
+        }
         await sql`
           INSERT INTO "Video" (
             id, title, "lengthMin", "lengthSec", "addedAt", rate, views,

@@ -53,7 +53,10 @@ export function Sidebar() {
       <aside className="fixed top-14 left-0 bottom-0 z-40 w-[72px] bg-[#0F0F0F] hidden md:flex flex-col items-center py-4 border-r border-white/5 overflow-y-auto no-scrollbar">
         {primaryItems.map((item) => {
           const active = isActive(item.href);
-          const isNoFollow = item.href.startsWith("/results") || item.href.startsWith("/library");
+          const isNoFollow =
+            item.href.startsWith("/results") ||
+            item.href.startsWith("/library") ||
+            item.href.includes("?order=");
           return (
             <Link
               key={item.label}
@@ -75,7 +78,7 @@ export function Sidebar() {
         <a
           href="https://nicevx.com"
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer nofollow"
           className="flex flex-col items-center justify-center w-[64px] h-[72px] rounded-xl transition-all mb-1 cursor-pointer group text-[#AAAAAA] hover:bg-white/5 hover:text-white mt-auto"
           title="nicevx.com"
         >
@@ -86,7 +89,7 @@ export function Sidebar() {
         <a
           href="https://www.missav-j.com"
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer nofollow"
           className="flex flex-col items-center justify-center w-[64px] h-[72px] rounded-xl transition-all mb-1 cursor-pointer group text-[#AAAAAA] hover:bg-white/5 hover:text-white"
           title="Free JAV"
         >
@@ -100,7 +103,10 @@ export function Sidebar() {
   // Common item renderer
   const renderItem = (item: { label: string; href: string; icon: React.ComponentType<{ className?: string }> }) => {
     const active = isActive(item.href);
-    const isNoFollow = item.href.startsWith("/results") || item.href.startsWith("/library");
+    const isNoFollow =
+      item.href.startsWith("/results") ||
+      item.href.startsWith("/library") ||
+      item.href.includes("?order=");
     return (
       <Link
         key={item.label}
@@ -162,7 +168,7 @@ export function Sidebar() {
           <a
             href="https://nicevx.com"
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
           >
             <div className="flex items-center gap-6">
@@ -175,7 +181,7 @@ export function Sidebar() {
           <a
             href="https://www.missav-j.com"
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener noreferrer nofollow"
             className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
           >
             <div className="flex items-center gap-6">
@@ -263,7 +269,7 @@ export function Sidebar() {
               <a
                 href="https://nicevx.com"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
               >
@@ -277,7 +283,7 @@ export function Sidebar() {
               <a
                 href="https://www.missav-j.com"
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener noreferrer nofollow"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
               >

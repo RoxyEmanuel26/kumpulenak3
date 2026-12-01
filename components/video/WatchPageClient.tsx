@@ -170,8 +170,8 @@ export function WatchPageClient({
       }`}>
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_390px] gap-y-6 xl:gap-x-7 items-start">
 
-          {/* ── Primary Column: Player (default mode) + Metadata + About + FAQ + Native Ad ── */}
-          <article className="min-w-0 flex flex-col">
+          {/* ── Primary Column: Player (default mode) + Metadata + About + FAQ ── */}
+          <section aria-label="Video player and details" className="min-w-0 flex flex-col">
             {!isTheater && (
               <div className="w-full">
                 {playerNode}
@@ -179,7 +179,7 @@ export function WatchPageClient({
             )}
 
             {/* Padded content wrapper (adds horizontal padding on phone while keeping player edge-to-edge) */}
-            <div className={`${isTheater ? "pt-0" : "px-3.5 sm:px-0 pt-3.5 sm:pt-4"} space-y-4`}>
+            <div className={`${isTheater ? "pt-0" : "px-3.5 sm:px-0 pt-3 sm:pt-4"} space-y-3.5 sm:space-y-4`}>
 
               {/* Breadcrumb Navigation — mirrors BreadcrumbList JSON-LD */}
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] text-[#8E8E8E] overflow-hidden">
@@ -307,7 +307,7 @@ export function WatchPageClient({
               </div>
 
               {/* Unified Editorial Overview, Structured Details, Tags & SSR FAQ Surface */}
-              <div className="bg-[#161616] border border-white/[0.07] rounded-2xl p-4 sm:p-5 space-y-5">
+              <div className="bg-[#161616] border border-white/[0.07] rounded-2xl p-3.5 sm:p-5 space-y-3.5 sm:space-y-5">
                 {/* About This Video — always visible in SSR HTML */}
                 <section aria-label="About this video" className="space-y-2.5">
                   <h2 className="text-xs font-semibold uppercase tracking-wider font-mono text-[#9A9A9A] flex items-center gap-1.5">
@@ -446,22 +446,16 @@ export function WatchPageClient({
                   </section>
                 )}
               </div>
-
-              {/* Adsterra Native Banner — neatly contained below video details */}
-              <div className="pt-1 overflow-hidden rounded-xl" aria-hidden="true">
-                <AdsterraNativeBanner />
-              </div>
-
             </div>
-          </article>
+          </section>
 
-          {/* ── Secondary Sidebar / Below-Fold Column: 300×250 Ad + Recommended Videos ── */}
+          {/* ── Secondary Sidebar / Below-Fold Column: 300×250 Ad (top on PC, bottom on mobile) + Recommended Videos ── */}
           <aside
             aria-label="Recommended videos"
             className={`min-w-0 flex flex-col gap-5 ${isTheater ? "" : "px-3.5 sm:px-0"} xl:sticky xl:top-[4.5rem]`}
           >
-            {/* Adsterra 300×250 Medium Rectangle — above the fold on PC, cleanly centered on tablet/phone */}
-            <div className="w-full rounded-2xl bg-[#141414] border border-white/[0.06] p-2.5 flex flex-col items-center">
+            {/* Adsterra 300×250 Medium Rectangle — sticky above-the-fold on PC (xl:order-1), below Recommended on mobile (order-2) */}
+            <div className="order-2 xl:order-1 w-full rounded-2xl bg-[#141414] border border-white/[0.06] p-2.5 flex flex-col items-center">
               <span className="text-[9px] font-mono uppercase tracking-widest text-[#666666] mb-1.5 select-none">
                 Sponsored
               </span>
@@ -474,7 +468,7 @@ export function WatchPageClient({
             </div>
 
             {/* Recommended Videos: 1-col on phone, 2-col on tablet (sm–lg), 1-col rail on PC (xl+) */}
-            <div className="space-y-3">
+            <div className="order-1 xl:order-2 space-y-3">
               <div className="flex items-center justify-between border-b border-white/[0.07] pb-2.5">
                 <h2 className="font-heading font-bold text-base sm:text-lg tracking-tight text-[#F5F5F5]">
                   Recommended Videos
@@ -505,6 +499,15 @@ export function WatchPageClient({
           </aside>
 
         </div>
+
+        {/* Adsterra Native Banner — isolated outside the primary watch section (full-width on PC, bottom of page on mobile) */}
+        <aside
+          aria-label="Sponsored content"
+          aria-hidden="true"
+          className={`mt-6 overflow-hidden rounded-xl ${isTheater ? "" : "px-3.5 sm:px-0"}`}
+        >
+          <AdsterraNativeBanner />
+        </aside>
       </div>
     </div>
   );

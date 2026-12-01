@@ -88,12 +88,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Individual watch pages — revalidate = 3600 (1 hour)
+        // Individual watch pages — 1h edge cache + 1h SWR (cut from 24h to shrink
+        // zombie 200 OK window when upstream deletes a video & its thumbnail 404s).
         source: "/watch/:id",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=3600, stale-while-revalidate=86400",
+            value: "public, s-maxage=3600, stale-while-revalidate=3600",
           },
         ],
       },

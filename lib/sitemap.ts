@@ -224,26 +224,32 @@ function resolveThumbUrl(defaultThumb?: unknown, thumbs?: unknown): string {
   return `${BASE_URL}/logo.webp`;
 }
 
-function buildStaticSegment(): SitemapItem[] {
-  const now = new Date();
-  const staticLastMod = new Date("2026-08-20T00:00:00.000Z"); // Actual policy update date
+function buildStaticSegment(catalogLastMod?: string): SitemapItem[] {
+  // Use actual latest DB catalog timestamp (or stable UTC day floor as fallback)
+  // rather than raw `new Date()` so Googlebot trusts `<lastmod>` instead of seeing
+  // fake millisecond changes on every crawl.
+  const catalogDate = catalogLastMod
+    ? new Date(catalogLastMod)
+    : new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
+  const staticLastMod = new Date("2026-08-20T00:00:00.000Z");
+  const privacyLastMod = new Date("2026-11-30T00:00:00.000Z");
 
   return [
     {
       url: BASE_URL,
-      lastModified: now,
+      lastModified: catalogDate,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
       url: `${BASE_URL}/categories`,
-      lastModified: now,
+      lastModified: catalogDate,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     ...TIER1_CATEGORIES.map((cat) => ({
       url: `${BASE_URL}/category/${cat.slug}`,
-      lastModified: now,
+      lastModified: catalogDate,
       changeFrequency: "daily" as const,
       priority: 0.85,
     })),
@@ -261,7 +267,7 @@ function buildStaticSegment(): SitemapItem[] {
     },
     {
       url: `${BASE_URL}/privacy`,
-      lastModified: staticLastMod,
+      lastModified: privacyLastMod,
       changeFrequency: "monthly",
       priority: 0.3,
     },
@@ -380,7 +386,11 @@ export async function buildSitemapXmlWithMeta(segmentId: number): Promise<{
   degraded: boolean;
 }> {
   if (segmentId === 0) {
-    const items = buildStaticSegment();
+    // Ensure catalog latestMod is populated from RAM-cached sitemap index metadata
+    if (!globalForSitemap.sitemapLastKnownLatestMod) {
+      await generateSitemapsWithMeta().catch(() => {});
+    }
+    const items = buildStaticSegment(globalForSitemap.sitemapLastKnownLatestMod);
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${items.map((item) => `  <url>

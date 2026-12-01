@@ -61,6 +61,64 @@ async function validateUrl(url: string, isVideo = false) {
       }
     }
 
+    // Verify rendered <img> tags do not leak raw third-party Eporner thumbnail URLs
+    const rawThumbImgs = Array.from(html.matchAll(/<img[^>]+src="([^"]+)"/gi))
+      .map((m) => m[1])
+      .filter((src) => /static-[a-z0-9-]+-cdn\.eporner\.com\/thumbs/i.test(src));
+    if (rawThumbImgs.length > 0) {
+      console.error(`  ❌ Found ${rawThumbImgs.length} raw Eporner <img> thumbnail URLs (expected /thumbs/ proxy)`);
+      allPassed = false;
+    } else {
+      console.log(`  ✅ Zero raw Eporner <img> thumbnail leaks.`);
+    }
+
+    // Verify sitewide external partner links include nofollow
+    const dofollowExternal = Array.from(
+      html.matchAll(/<a[^>]+href="(https?:\/\/(?:www\.)?(?:nicevx\.com|missav-j\.com)[^"]*)"[^>]*>/gi)
+    ).filter((m) => !/rel="[^"]*nofollow/i.test(m[0]));
+    if (dofollowExternal.length > 0) {
+      console.error(`  ❌ Found ${dofollowExternal.length} dofollow external partner links in HTML`);
+      allPassed = false;
+    }
+
+    // Verify watch page iframe carries explicit dimensions, eager loading, and clean embed URL,
+    // plus Watch Page semantic signals (WebPage mainEntity -> #video, no <article> wrapper)
+    if (isVideo) {
+      if (/<article[\s>]/i.test(html)) {
+        console.error(`  ❌ Watch page still uses <article> wrapper (blog-post signal)`);
+        allPassed = false;
+      }
+      if (!html.includes('"@type":"WebPage"') || !html.includes('"mainEntity":{"@id"')) {
+        console.error(`  ❌ Watch page JSON-LD missing WebPage mainEntity -> #video link`);
+        allPassed = false;
+      } else {
+        console.log(`  ✅ Watch page WebPage mainEntity -> #video and non-<article> semantics verified.`);
+      }
+      const iframeMatch = html.match(/<iframe[^>]*src="([^"]*eporner\.com\/embed\/[^"]*)"[^>]*>/i);
+      if (!iframeMatch) {
+        console.error(`  ❌ Missing primary Eporner video <iframe> in SSR HTML`);
+        allPassed = false;
+      } else {
+        const iframeTag = iframeMatch[0];
+        const iframeSrc = iframeMatch[1];
+        if (/\/\/$/.test(iframeSrc)) {
+          console.error(`  ❌ Malformed double-slash embed src: ${iframeSrc}`);
+          allPassed = false;
+        }
+        if (
+          !/width="1280"/.test(iframeTag) ||
+          !/height="720"/.test(iframeTag) ||
+          !/loading="eager"/.test(iframeTag) ||
+          !/absolute inset-0/.test(iframeTag)
+        ) {
+          console.error(`  ❌ Video <iframe> missing explicit width/height/loading/absolute positioning attributes`);
+          allPassed = false;
+        } else {
+          console.log(`  ✅ Video <iframe> explicit dimensions, absolute inset-0, eager loading, and clean embed URL verified.`);
+        }
+      }
+    }
+
     if (!allPassed) {
       throw new Error(`SEO validation failed for ${url}`);
     }
@@ -78,8 +136,11 @@ async function run() {
   await validateUrl(`${BASE_URL}/`);
   await validateUrl(`${BASE_URL}/categories`);
 
-  // Dynamic Categories (sample 2)
+  // Dynamic Categories (sample 2 + asian word-boundary check)
   const categories = TIER1_CATEGORIES.slice(0, 2);
+  if (!categories.some((c) => c.slug === "asian")) {
+    categories.push({ slug: "asian" } as (typeof TIER1_CATEGORIES)[number]);
+  }
   
   for (const cat of categories) {
     await validateUrl(`${BASE_URL}/category/${cat.slug}`);
@@ -112,6 +173,52 @@ async function run() {
   for (const id of videoIds) {
     await validateUrl(`${BASE_URL}/watch/${id}`, true);
   }
+
+  // Verify crawl-trap URLs emit noindex, zero raw Eporner <img> leaks, and consistent DB pagination
+  for (const trapPath of ["/?order=top-weekly", "/category/japanese?page=2", "/category/indonesia?page=2"]) {
+    const trapUrl = `${BASE_URL}${trapPath}`;
+    console.log(`\n🔍 Validating crawl-trap noindex for: ${trapUrl}`);
+    const trapRes = await fetch(trapUrl);
+    if (!trapRes.ok) {
+      console.error(`  ❌ Expected HTTP 200 for ${trapUrl}, got ${trapRes.status}`);
+      process.exit(1);
+    }
+    const trapHtml = await trapRes.text();
+    if (!/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(trapHtml)) {
+      console.error(`  ❌ Missing noindex meta tag on crawl-trap URL: ${trapUrl}`);
+      process.exit(1);
+    }
+    const rawTrapImgs = Array.from(trapHtml.matchAll(/<img[^>]+src="([^"]+)"/gi))
+      .map((m) => m[1])
+      .filter((src) => /static-[a-z0-9-]+-cdn\.eporner\.com\/thumbs/i.test(src));
+    if (rawTrapImgs.length > 0) {
+      console.error(`  ❌ Found ${rawTrapImgs.length} raw Eporner <img> leaks on ${trapPath}`);
+      process.exit(1);
+    }
+    if (trapPath === "/category/indonesia?page=2") {
+      const plain = trapHtml.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+      const pageMatch = plain.match(/Page\s+2\s+of\s+(\d+)/i);
+      if (!pageMatch || Number(pageMatch[1]) > 10) {
+        console.error(`  ❌ Unexpected pagination jump on ${trapPath}: ${pageMatch?.[0] ?? "missing"}`);
+        process.exit(1);
+      }
+      console.log(`  ✅ Confirmed DB-bounded pagination (${pageMatch[0]}) on ${trapPath}.`);
+    }
+    console.log(`  ✅ Confirmed noindex meta tag and zero raw Eporner <img> leaks on ${trapPath}.`);
+  }
+
+  console.log(`\n🔍 Validating robots.txt crawl-trap disallow rules...`);
+  const robotsRes = await fetch(`${BASE_URL}/robots.txt`);
+  const robotsTxt = await robotsRes.text();
+  if (!robotsRes.ok || !robotsTxt.includes("Disallow: /*?order=*")) {
+    console.error(`  ❌ robots.txt missing required Disallow: /*?order=* rule`);
+    process.exit(1);
+  }
+  if (robotsTxt.includes("Disallow: /watch?v=*")) {
+    console.error(`  ❌ robots.txt must NOT disallow /watch?v=* (blocks 308 legacy redirect consolidation)`);
+    process.exit(1);
+  }
+  console.log(`  ✅ robots.txt crawl-trap disallow rules & legacy 308 allowability verified.`);
 
   console.log(`\n🎉 All SEO metadata checks passed successfully.`);
   process.exit(0);

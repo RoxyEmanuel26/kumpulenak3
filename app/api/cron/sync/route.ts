@@ -228,11 +228,27 @@ async function executeSyncJob(
     // SKIPPED when doCleanup=true: daily cleanup streams the removed feed.
     // The regular cron (no ?cleanup) handles all video syncing.
     if (!doCleanup && Date.now() - startTime < timeBudgetMs - 2000) {
-      // We set per_page: 5 to perfectly balance the 15 RPM and 500 RPD limits of Gemini Flash Lite
-      const latestRes = await EpornerAPI.search(
-        { order: "latest", per_page: 5 },
-        { allowDbFallback: false }
-      );
+      // Alternate between fresh latest uploads (even UTC hours) and evergreen top-monthly
+      // videos across under-populated / high-priority Tier-1 categories (odd UTC hours)
+      // with zero extra API or DB calls per cron execution.
+      const EVERGREEN_SYNC_CATEGORIES = [
+        "European",
+        "Korean",
+        "Hentai",
+        "Indian",
+        "Indonesia",
+        "Japanese",
+        "MILF",
+        "Asian",
+      ];
+      const utcHour = new Date().getUTCHours();
+      const useEvergreenRotation = utcHour % 2 === 1;
+      const rotationIndex = Math.floor(Date.now() / (2 * 60 * 60 * 1000)) % EVERGREEN_SYNC_CATEGORIES.length;
+      const searchParams = useEvergreenRotation
+        ? { query: EVERGREEN_SYNC_CATEGORIES[rotationIndex], order: "top-monthly" as const, per_page: 6 }
+        : { order: "latest" as const, per_page: 5 };
+
+      const latestRes = await EpornerAPI.search(searchParams, { allowDbFallback: false });
       const videos = latestRes?.videos ?? [];
       result.fetchedFromEporner = videos.length;
 

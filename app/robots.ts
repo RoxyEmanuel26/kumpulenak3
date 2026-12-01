@@ -9,22 +9,19 @@
  * variants of indexable pages that don't add unique SEO value.
  *
  * Disallowed routes and reasoning:
- *   /api/              → Internal API endpoints, never indexable
- *   /library           → User-specific library, no SEO value
- *   /watch?v=*         → Legacy URL format. 308 redirects to /watch/{id}.
- *                        Still crawlable without this rule — wastes budget
- *                        on redirect hops before reaching canonical.
- *   /?page=*           → Homepage pagination via query string.
- *   /?order=*          → Homepage sort-order variants. Same content.
- *   /?gay=*            → Homepage filter variants — not unique pages.
- *   /?lq=*             → Homepage quality filter variants.
- *   /results?page=*    → Results deep pagination (?page=2+) wastes crawl budget.
+ *   /api/       → Internal API endpoints, never indexable
+ *   /results    → Internal search results (crawl trap; de-indexed via noindex)
+ *   /library    → User-specific localStorage library, no SEO value
+ *   /*?order=*  → Parameterized homepage sort-order duplicate feeds
+ *   /*?lq=*     → Quality filter parameter variants
+ *   /*?q=*      → Legacy homepage query variants
+ *   /*?gay=*    → Unused filter parameter variants
  *
- * Crawlable with noindex:
- *   /results?search_query=* → Page 1 is intentionally allowed in robots.txt so
- *                             crawlers can read the `<meta name="robots" content="noindex, follow">`
- *                             tag, de-indexing the thin search page while discovering
- *                             video/category links.
+ * Intentionally allowed (not disallowed):
+ *   /watch?v=*  → Legacy query URLs resolve via 1-hop 308 permanentRedirect to canonical
+ *                 `/watch/{slug}-{id}` so Googlebot can consolidate old backlinks cleanly.
+ *   /category/*?page=* → Paginated category pages emit `<meta name="robots" content="noindex, follow">`
+ *                        so Googlebot can drop deep pagination cleanly from the index.
  *
  * Primary SEO targets (fully crawlable & indexed):
  *   /                       → Homepage (ISR 30 min)
@@ -55,6 +52,12 @@ export default function robots(): MetadataRoute.Robots {
           "/results",
           // Personal client-side watch history/favorites — no SEO value
           "/library",
+          // Parameterized homepage sort/filter variants — duplicate feeds that leak
+          // ephemeral non-DB Eporner videos into Googlebot's crawl queue.
+          "/*?order=*",
+          "/*?lq=*",
+          "/*?q=*",
+          "/*?gay=*",
         ],
       },
     ],

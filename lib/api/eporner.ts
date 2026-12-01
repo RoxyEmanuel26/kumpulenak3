@@ -317,6 +317,17 @@ export function mapDbVideoToEporner(row: Record<string, unknown>): EpornerVideo 
   });
 }
 
+/**
+ * Escapes regex metacharacters and wraps a category/keyword term in PostgreSQL
+ * POSIX word boundaries (`\m...\M`) with optional English/Indonesian suffix (`n|s|ns|es`)
+ * so e.g. "asian" matches "asian"/"asians" without falsely matching "caucasian",
+ * while "indonesia" still matches "indonesia"/"indonesian" and "teen" matches "teens".
+ */
+function buildCategoryWordRegex(term: string): string {
+  const escaped = term.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return `\\m${escaped}(?:n|s|ns|es)?\\M`;
+}
+
 async function fallbackSearchFromDb(params: {
   query?: string;
   per_page?: number;
@@ -330,7 +341,7 @@ async function fallbackSearchFromDb(params: {
   const offset = (page - 1) * perPage;
   const q = params.query?.trim();
   const hasFilter = Boolean(q && q.toLowerCase() !== "all");
-  const pattern = hasFilter ? `%${q}%` : "";
+  const wordRegex = hasFilter ? buildCategoryWordRegex(q!) : "";
 
   try {
     const queryPromise = hasFilter
@@ -339,7 +350,7 @@ async function fallbackSearchFromDb(params: {
           FROM "Video"
           WHERE status = 'ACTIVE' AND "aiSpamFlag" = false AND "aiScoreSpam" < 65
             AND LENGTH(TRIM(title)) >= 12
-            AND (title ILIKE ${pattern} OR keywords ILIKE ${pattern})
+            AND (title ~* ${wordRegex} OR keywords ~* ${wordRegex})
           ORDER BY views DESC, "addedAt" DESC NULLS LAST
           LIMIT ${perPage} OFFSET ${offset}
         `
@@ -424,7 +435,7 @@ export async function getCuratedDbVideos(options: {
       cacheKey,
       async () => {
         const fetchLimit = limit + 4;
-        const pattern = rawFilter ? `%${rawFilter}%` : "";
+        const wordRegex = rawFilter ? buildCategoryWordRegex(rawFilter) : "";
         const rows = rawFilter
           ? await withTimeout(
               sql`
@@ -438,7 +449,7 @@ export async function getCuratedDbVideos(options: {
                   AND v."aiScoreSpam" < 65
                   AND LENGTH(TRIM(v.title)) >= 12
                   AND v.title !~* '(https?://|www\\.|\\.(com|net|org|xyz|tv|cc|io|ru|me|site|online))'
-                  AND (v.keywords ILIKE ${pattern} OR v.title ILIKE ${pattern})
+                  AND (v.keywords ~* ${wordRegex} OR v.title ~* ${wordRegex})
                 ORDER BY (se."videoId" IS NOT NULL) DESC, v.views DESC, v."addedAt" DESC NULLS LAST
                 LIMIT ${fetchLimit}
               `,
@@ -482,8 +493,140 @@ export async function getCuratedDbVideos(options: {
   }
 }
 
-const SEARCH_TTL = 30 * 60;     // 30 minutes
-const VIDEO_TTL  = 6 * 60 * 60; // 6 hours
+export interface CuratedDbFeedResult {
+  videos: EpornerVideo[];
+  totalCount: number;
+  totalPages: number;
+}
+
+/**
+ * Fetches paginated, sitemap-eligible curated videos from Neon DB, cached in RAM for 30 min.
+ * Used by Homepage `/` and Tier-1 `/category/[slug]` pages so Googlebot discovers our stable,
+ * spam-filtered, DMCA-monitored catalog instead of ephemeral non-DB Eporner API uploads.
+ */
+export async function getCuratedDbFeed(options: {
+  categoryOrKeyword?: string;
+  page?: number;
+  perPage?: number;
+  order?: "latest" | "most-popular";
+} = {}): Promise<CuratedDbFeedResult> {
+  if (!process.env.DATABASE_URL) {
+    return { videos: [], totalCount: 0, totalPages: 0 };
+  }
+
+  const page = Math.max(1, options.page ?? 1);
+  const perPage = Math.max(1, Math.min(60, options.perPage ?? 30));
+  const order = options.order ?? "most-popular";
+  const rawFilter = options.categoryOrKeyword?.trim().toLowerCase() || "";
+  const cacheKey = `db:feed:${rawFilter || "all"}:${order}:${page}:${perPage}`;
+
+  const cached = getCache(cacheKey) as CuratedDbFeedResult | null;
+  if (cached) return cached;
+
+  try {
+    return await coalesceInFlight(
+      cacheKey,
+      async () => {
+        const offset = (page - 1) * perPage;
+        const wordRegex = rawFilter ? buildCategoryWordRegex(rawFilter) : "";
+
+        const rows = rawFilter
+          ? await withTimeout(
+              sql`
+                SELECT
+                  v.id, v.title, v.keywords, v.views, v.rate, v."addedAt",
+                  v."lengthSec", v."lengthMin", v."embedUrl", v."defaultThumb", v.thumbs,
+                  COUNT(*) OVER()::int AS "totalCount"
+                FROM "Video" v
+                LEFT JOIN "SeoEnrichment" se ON se."videoId" = v.id AND se.status = 'enriched'
+                WHERE v.status = 'ACTIVE'
+                  AND v."aiSpamFlag" = false
+                  AND v."aiScoreSpam" < 65
+                  AND LENGTH(TRIM(v.title)) >= 12
+                  AND v.title !~* '(https?://|www\\.|\\.(com|net|org|xyz|tv|cc|io|ru|me|site|online))'
+                  AND LOWER(TRIM(v.title)) NOT IN ('3xxx', 'p4wgp0v', 'xxxraw', 'chatu video', 'webcam show', 'hd video')
+                  AND (v.keywords ~* ${wordRegex} OR v.title ~* ${wordRegex})
+                ORDER BY
+                  (se."videoId" IS NOT NULL) DESC,
+                  (v."aiDescription" IS NOT NULL AND v."aiDescription" NOT ILIKE '%Find more of the best Eporner videos catalog%') DESC,
+                  v.views DESC,
+                  v."addedAt" DESC NULLS LAST
+                LIMIT ${perPage} OFFSET ${offset}
+              `,
+              5000,
+              "getCuratedDbFeed(filtered)"
+            )
+          : order === "latest"
+            ? await withTimeout(
+                sql`
+                  SELECT
+                    v.id, v.title, v.keywords, v.views, v.rate, v."addedAt",
+                    v."lengthSec", v."lengthMin", v."embedUrl", v."defaultThumb", v.thumbs,
+                    COUNT(*) OVER()::int AS "totalCount"
+                  FROM "Video" v
+                  LEFT JOIN "SeoEnrichment" se ON se."videoId" = v.id AND se.status = 'enriched'
+                  WHERE v.status = 'ACTIVE'
+                    AND v."aiSpamFlag" = false
+                    AND v."aiScoreSpam" < 65
+                    AND LENGTH(TRIM(v.title)) >= 12
+                    AND v.title !~* '(https?://|www\\.|\\.(com|net|org|xyz|tv|cc|io|ru|me|site|online))'
+                    AND LOWER(TRIM(v.title)) NOT IN ('3xxx', 'p4wgp0v', 'xxxraw', 'chatu video', 'webcam show', 'hd video')
+                  ORDER BY
+                    v."addedAt" DESC NULLS LAST,
+                    (se."videoId" IS NOT NULL) DESC,
+                    v.views DESC
+                  LIMIT ${perPage} OFFSET ${offset}
+                `,
+                5000,
+                "getCuratedDbFeed(latest)"
+              )
+            : await withTimeout(
+                sql`
+                  SELECT
+                    v.id, v.title, v.keywords, v.views, v.rate, v."addedAt",
+                    v."lengthSec", v."lengthMin", v."embedUrl", v."defaultThumb", v.thumbs,
+                    COUNT(*) OVER()::int AS "totalCount"
+                  FROM "Video" v
+                  LEFT JOIN "SeoEnrichment" se ON se."videoId" = v.id AND se.status = 'enriched'
+                  WHERE v.status = 'ACTIVE'
+                    AND v."aiSpamFlag" = false
+                    AND v."aiScoreSpam" < 65
+                    AND LENGTH(TRIM(v.title)) >= 12
+                    AND v.title !~* '(https?://|www\\.|\\.(com|net|org|xyz|tv|cc|io|ru|me|site|online))'
+                    AND LOWER(TRIM(v.title)) NOT IN ('3xxx', 'p4wgp0v', 'xxxraw', 'chatu video', 'webcam show', 'hd video')
+                  ORDER BY
+                    (se."videoId" IS NOT NULL) DESC,
+                    (v."aiDescription" IS NOT NULL AND v."aiDescription" NOT ILIKE '%Find more of the best Eporner videos catalog%') DESC,
+                    v.views DESC,
+                    v."addedAt" DESC NULLS LAST
+                  LIMIT ${perPage} OFFSET ${offset}
+                `,
+                5000,
+                "getCuratedDbFeed(popular)"
+              );
+
+        const totalCount = rows.length > 0 ? Number(rows[0].totalCount) || rows.length : 0;
+        const videos = rows
+          .map((r) => mapDbVideoToEporner(r as Record<string, unknown>))
+          .filter((v) => !isLowQualityVideoTitle(v.title));
+        const totalPages = totalCount > 0 ? Math.ceil(totalCount / perPage) : 0;
+
+        const result: CuratedDbFeedResult = { videos, totalCount, totalPages };
+        setCache(cacheKey, result, SEARCH_TTL);
+        return result;
+      },
+      7000
+    );
+  } catch (err) {
+    console.warn("[EpornerAPI] getCuratedDbFeed failed:", (err as Error).message);
+    const stale = getStaleCache(cacheKey) as CuratedDbFeedResult | null;
+    return stale ?? { videos: [], totalCount: 0, totalPages: 0 };
+  }
+}
+
+const SEARCH_TTL = 30 * 60;       // 30 minutes
+const VIDEO_TTL  = 6 * 60 * 60;   // 6 hours
+const STATUS_ALIVE_TTL = 2 * 60 * 60; // 2 hours — catches upstream DMCA removals 3x faster without waking Neon DB
 
 export const EpornerAPI = {
   async search(
@@ -567,7 +710,7 @@ export const EpornerAPI = {
           : null;
         if (video) {
           setCache(url, video, VIDEO_TTL);
-          setCache(`status:${id}`, "alive", VIDEO_TTL);
+          setCache(`status:${id}`, "alive", STATUS_ALIVE_TTL);
         } else {
           setCache(`status:${id}`, "removed", VIDEO_TTL);
         }
@@ -590,7 +733,7 @@ export const EpornerAPI = {
     const queryParams = new URLSearchParams({ id, thumbsize: "big", format: "json" });
     const url = `${BASE_URL}/id/?${queryParams.toString()}`;
     if (getCache(url)) {
-      setCache(statusKey, "alive", VIDEO_TTL);
+      setCache(statusKey, "alive", STATUS_ALIVE_TTL);
       return "alive";
     }
 
@@ -606,7 +749,7 @@ export const EpornerAPI = {
           const data = res.data;
           if (data && !Array.isArray(data) && typeof data === "object" && data.id) {
             setCache(url, cleanVideoData(data), VIDEO_TTL);
-            setCache(statusKey, "alive", VIDEO_TTL);
+            setCache(statusKey, "alive", STATUS_ALIVE_TTL);
             return "alive";
           }
           setCache(statusKey, "removed", VIDEO_TTL);

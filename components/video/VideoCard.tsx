@@ -6,6 +6,7 @@ import { Eye, Star } from "lucide-react";
 import { EpornerVideo } from "../../types/eporner";
 import { formatVideoDate } from "@/lib/utils";
 import { buildWatchUrl } from "@/lib/video/slug";
+import { toProxiedThumbUrl } from "@/lib/video/thumb-url";
 
 interface VideoCardProps {
   video: EpornerVideo;
@@ -49,9 +50,10 @@ export function VideoCard({ video, priority = false }: VideoCardProps) {
     return () => clearInterval(interval);
   }, [isHovered, video.thumbs]);
 
-  const currentImageSrc = isHovered && video.thumbs && video.thumbs.length > 0
+  const rawImageSrc = isHovered && video.thumbs && video.thumbs.length > 0
     ? (video.thumbs[currentThumbIndex]?.src || video.default_thumb?.src)
     : video.default_thumb?.src;
+  const currentImageSrc = toProxiedThumbUrl(rawImageSrc, "");
 
   return (
     <Link 

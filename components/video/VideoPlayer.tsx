@@ -121,7 +121,10 @@ export function VideoPlayer({
         <iframe
           src={embedUrl}
           title={title}
-          className="relative z-10 w-full h-full border-0"
+          width={1280}
+          height={720}
+          loading="eager"
+          className="absolute inset-0 z-10 w-full h-full border-0"
           allowFullScreen
           allow="autoplay; encrypted-media; picture-in-picture"
           referrerPolicy="no-referrer-when-downgrade"

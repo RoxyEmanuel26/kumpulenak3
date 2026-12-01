@@ -1,18 +1,71 @@
 import { NextRequest, NextResponse } from "next/server";
 import { EPORNER_THUMB_PATH_REGEX } from "@/lib/video/thumb-url";
 
-const UPSTREAM_THUMB_ORIGIN = "https://static-ca-cdn.eporner.com/thumbs";
+const UPSTREAM_THUMB_ORIGINS = [
+  "https://static-ca-cdn.eporner.com/thumbs",
+  "https://static-eu-cdn.eporner.com/thumbs",
+  "https://static-sg-cdn.eporner.com/thumbs",
+] as const;
 const THIRTY_DAYS_SECONDS = 2_592_000;
+
+type ThumbFetchResult =
+  | { ok: true; body: Uint8Array; contentType: string }
+  | { ok: false; status: 404 | 502; message: string };
+
+const globalForThumbProxy = globalThis as unknown as {
+  thumbInFlight?: Map<string, Promise<ThumbFetchResult>>;
+};
+const thumbInFlight = globalForThumbProxy.thumbInFlight ?? new Map<string, Promise<ThumbFetchResult>>();
+globalForThumbProxy.thumbInFlight = thumbInFlight;
+
+async function fetchUpstreamThumbWithMirrors(joinedPath: string): Promise<ThumbFetchResult> {
+  for (const origin of UPSTREAM_THUMB_ORIGINS) {
+    const upstreamUrl = `${origin}/${joinedPath}`;
+    try {
+      const upstreamRes = await fetch(upstreamUrl, {
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          "Accept": "image/jpeg,image/*;q=0.8",
+        },
+      });
+
+      // Authoritative upstream deletion — do not waste retries on mirrors
+      if (upstreamRes.status === 404 || upstreamRes.status === 410) {
+        return { ok: false, status: 404, message: "Thumbnail not found" };
+      }
+
+      const contentType = upstreamRes.headers.get("content-type") || "";
+      if (!upstreamRes.ok || !contentType.toLowerCase().startsWith("image/")) {
+        continue;
+      }
+
+      const body = new Uint8Array(await upstreamRes.arrayBuffer());
+      if (body.byteLength === 0) {
+        continue;
+      }
+
+      return {
+        ok: true,
+        body,
+        contentType: contentType.split(";")[0] || "image/jpeg",
+      };
+    } catch {
+      // Transient timeout / connection hiccup — try next CDN mirror
+      continue;
+    }
+  }
+
+  return { ok: false, status: 502, message: "Upstream thumbnail unavailable" };
+}
 
 /**
  * First-party Cloudflare-cached thumbnail proxy: `/thumbs/[...path]`
  *
  * Why this exists:
- * Google Search Console reported 153+ "Thumbnail could not be crawled due to hostload"
- * errors because thousands of adult sites share `static-ca-cdn.eporner.com`.
  * Serving `.jpg` paths from our own domain lets Cloudflare cache them automatically
  * across 300+ global edge POPs (US, Europe, Asia) for 30 days with ~0% origin CPU
- * (pure stream pass-through, no sharp decoding).
+ * (pure stream pass-through, no sharp decoding), while multi-mirror fallback +
+ * in-flight coalescing prevent transient upstream hiccups from returning 502s to Googlebot.
  */
 export async function GET(
   _request: NextRequest,
@@ -44,53 +97,30 @@ export async function GET(
     });
   }
 
-  const upstreamUrl = `${UPSTREAM_THUMB_ORIGIN}/${joinedPath}`;
-
-  try {
-    const upstreamRes = await fetch(upstreamUrl, {
-      signal: AbortSignal.timeout(8000),
-      headers: {
-        "Accept": "image/jpeg,image/*;q=0.8",
-      },
+  let pending = thumbInFlight.get(joinedPath);
+  if (!pending) {
+    pending = fetchUpstreamThumbWithMirrors(joinedPath).finally(() => {
+      thumbInFlight.delete(joinedPath);
     });
+    thumbInFlight.set(joinedPath, pending);
+  }
 
-    if (upstreamRes.status === 404 || upstreamRes.status === 410) {
-      return new NextResponse("Thumbnail not found", {
-        status: 404,
-        headers: { "Cache-Control": "no-store" },
-      });
-    }
-
-    const contentType = upstreamRes.headers.get("content-type") || "";
-    if (!upstreamRes.ok || !contentType.toLowerCase().startsWith("image/")) {
-      return new NextResponse("Upstream thumbnail unavailable", {
-        status: 502,
-        headers: { "Cache-Control": "no-store" },
-      });
-    }
-
-    const body = await upstreamRes.arrayBuffer();
-    if (body.byteLength === 0) {
-      return new NextResponse("Empty upstream thumbnail", {
-        status: 502,
-        headers: { "Cache-Control": "no-store" },
-      });
-    }
-
-    return new NextResponse(body, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType.split(";")[0] || "image/jpeg",
-        "Content-Length": String(body.byteLength),
-        "Cache-Control": `public, max-age=${THIRTY_DAYS_SECONDS}, s-maxage=${THIRTY_DAYS_SECONDS}, immutable`,
-        "CDN-Cache-Control": `public, max-age=${THIRTY_DAYS_SECONDS}`,
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch {
-    return new NextResponse("Thumbnail fetch timeout", {
-      status: 502,
+  const result = await pending;
+  if (!result.ok) {
+    return new NextResponse(result.message, {
+      status: result.status,
       headers: { "Cache-Control": "no-store" },
     });
   }
+
+  return new NextResponse(Buffer.from(result.body), {
+    status: 200,
+    headers: {
+      "Content-Type": result.contentType,
+      "Content-Length": String(result.body.byteLength),
+      "Cache-Control": `public, max-age=${THIRTY_DAYS_SECONDS}, s-maxage=${THIRTY_DAYS_SECONDS}, immutable`,
+      "CDN-Cache-Control": `public, max-age=${THIRTY_DAYS_SECONDS}`,
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
