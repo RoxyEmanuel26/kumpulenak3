@@ -14,7 +14,7 @@ interface AdsterraBannerProps {
 // Per-unit overrides for Adsterra anti-adblock endpoints (all active display banners)
 const AD_UNIT_OVERRIDES: Record<string, { scriptSrc: string; format: "js" | "iframe" }> = {
   "3f7aeb74bde61edc8e369b2303797899": {
-    scriptSrc: "https://biomanos.org/22/3f7aeb74bde61edc8e369b2303797899",
+    scriptSrc: "https://carwheelcn.com/22/3f7aeb74bde61edc8e369b2303797899",
     format: "iframe",
   },
   "1657e4fb76c1445cfbb411b5b0a859ee": {

@@ -20,7 +20,7 @@ export function AdsterraNativeBanner({ className = "" }: AdsterraNativeBannerPro
     script.async = true;
     script.setAttribute("fetchpriority", "high");
     script.dataset.cfasync = "false";
-    script.src = "https://biomanos.org/21/d000ca127179faba8842df003480a3a1";
+    script.src = "https://carwheelcn.com/21/d000ca127179faba8842df003480a3a1";
 
     // Insert script before the target container div (matches official Adsterra snippet order)
     container.insertBefore(script, container.firstChild);
