@@ -58,6 +58,7 @@ export const metadata: Metadata = {
   },
   verification: {
     google: "G71CC4n1uaSgqVnjIvv3JSKs78kXb2lYNn_yJXiEb7Q",
+    yandex: "5b150ce1539896d4",
   },
   other: {
     rating: "RTA-5042-1996-1400-1577-RTA",
