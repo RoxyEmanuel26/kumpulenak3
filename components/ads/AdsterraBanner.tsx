@@ -9,6 +9,7 @@ interface AdsterraBannerProps {
   className?: string;
   scriptSrc?: string;
   format?: "js" | "iframe";
+  eager?: boolean;
 }
 
 // Per-unit overrides for Adsterra anti-adblock endpoints (all active display banners)
@@ -39,9 +40,12 @@ export function AdsterraBanner({
   className = "",
   scriptSrc,
   format,
+  eager = false,
 }: AdsterraBannerProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [shouldRender, setShouldRender] = useState(false);
+  const [isNearViewport, setIsNearViewport] = useState(eager);
 
   const override = AD_UNIT_OVERRIDES[adKey];
   const resolvedSrc = scriptSrc ?? override?.scriptSrc ?? `https://glamournakedemployee.com/${adKey}/invoke.js`;
@@ -67,7 +71,30 @@ export function AdsterraBanner({
   }, [className]);
 
   useEffect(() => {
-    if (!shouldRender || !containerRef.current) return;
+    if (!shouldRender || isNearViewport) return;
+    if (typeof IntersectionObserver === "undefined" || !wrapperRef.current) {
+      setIsNearViewport(true);
+      return;
+    }
+
+    // Only load & count banner impressions when the slot approaches the visible viewport
+    // so below-the-fold mobile slots never fire 0-viewability ghost impressions that tank eCPM.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px" }
+    );
+
+    observer.observe(wrapperRef.current);
+    return () => observer.disconnect();
+  }, [shouldRender, isNearViewport]);
+
+  useEffect(() => {
+    if (!shouldRender || !isNearViewport || !containerRef.current) return;
 
     const container = containerRef.current;
 
@@ -150,10 +177,11 @@ export function AdsterraBanner({
 
     container.appendChild(confScript);
     container.appendChild(invokeScript);
-  }, [shouldRender, adKey, height, width, resolvedSrc, resolvedFormat]);
+  }, [shouldRender, isNearViewport, adKey, height, width, resolvedSrc, resolvedFormat]);
 
   return (
     <div
+      ref={wrapperRef}
       className={`w-full max-w-full items-center justify-center overflow-hidden ${className}`}
       style={{ minHeight: height }}
       aria-hidden="true"

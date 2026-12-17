@@ -282,7 +282,7 @@ export function WatchPageClient({
                   onClick={() => trackEvent("smartlink_click", { video: video.id })}
                 >
                   <ExternalLink className="w-4 h-4 stroke-[2.25]" />
-                  <span>Watch Partner Offer</span>
+                  <span>More Exclusive HD Videos</span>
                   <span className="ml-0.5 px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded bg-black/25 text-white/90">
                     Ad
                   </span>

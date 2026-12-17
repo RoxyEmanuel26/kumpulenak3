@@ -300,20 +300,6 @@ export default async function CategoryPage({
         </div>
       )}
 
-      {/* ── Adsterra Top Banner (728×90 desktop / 320×50 mobile) ────────── */}
-      <AdsterraBanner
-        adKey="361158242f9f7ba4b97dddf961d303d6"
-        width={728}
-        height={90}
-        className="hidden lg:flex my-2"
-      />
-      <AdsterraBanner
-        adKey="1657e4fb76c1445cfbb411b5b0a859ee"
-        width={320}
-        height={50}
-        className="flex lg:hidden my-2"
-      />
-
       {/* ── Video Grid — Server Component renders initial HTML ──── */}
       <VideoGrid videos={videos} />
 

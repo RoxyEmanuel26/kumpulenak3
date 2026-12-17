@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface AdsterraNativeBannerProps {
   className?: string;
@@ -8,8 +8,33 @@ interface AdsterraNativeBannerProps {
 
 export function AdsterraNativeBanner({ className = "" }: AdsterraNativeBannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  
+  const [isNearViewport, setIsNearViewport] = useState(false);
+
   useEffect(() => {
+    if (isNearViewport) return;
+    if (typeof IntersectionObserver === "undefined" || !containerRef.current) {
+      setIsNearViewport(true);
+      return;
+    }
+
+    // Defer NativeBanner script until approaching viewport so unviewed bottom slots
+    // never record 0-click ghost impressions that depress domain-wide Adsterra eCPM.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "250px 0px" }
+    );
+
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
+
+  useEffect(() => {
+    if (!isNearViewport) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -32,7 +57,7 @@ export function AdsterraNativeBanner({ className = "" }: AdsterraNativeBannerPro
       targetDiv.id = "container-d000ca127179faba8842df003480a3a1";
       container.appendChild(targetDiv);
     };
-  }, []);
+  }, [isNearViewport]);
 
   return (
     <div className={`w-full overflow-hidden ${className}`} ref={containerRef}>
