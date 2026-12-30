@@ -303,6 +303,39 @@ export default async function CategoryPage({
       {/* ── Video Grid — Server Component renders initial HTML ──── */}
       <VideoGrid videos={videos} />
 
+      {/* ── Contextual JAV Studio Code Directory Dofollow Hub ────── */}
+      {cat.slug === "japanese" && page === 1 && (
+        <section
+          aria-label="Japanese JAV Studio Code Directory"
+          className="rounded-xl bg-[#161616] border border-white/[0.07] p-4 space-y-2.5"
+        >
+          <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-[#B8B8B8]">
+            Browse Dedicated JAV Studio Code &amp; Subtitled Archives
+          </h2>
+          <nav
+            aria-label="Japanese JAV partner directories"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <a
+              href="https://www.lusthub.my.id/jav"
+              target="_blank"
+              rel="noopener"
+              className="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] border border-white/[0.08] text-xs text-[#E5E5E5] hover:text-white hover:bg-[#2A2A2A] hover:border-[#f6396c]/50 transition-all font-medium"
+            >
+              Japanese JAV Studio Code Directory (SSIS, SONE, JUR, FC2)
+            </a>
+            <a
+              href="https://www.lusthub.my.id/c/english-sub-jav"
+              target="_blank"
+              rel="noopener"
+              className="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] border border-white/[0.08] text-xs text-[#E5E5E5] hover:text-white hover:bg-[#2A2A2A] hover:border-[#f6396c]/50 transition-all font-medium"
+            >
+              English Subtitled JAV HD
+            </a>
+          </nav>
+        </section>
+      )}
+
       {/* ── Adsterra Bottom Banner (300×250 Medium Rectangle) ───────────── */}
       <AdsterraBanner
         adKey="3f7aeb74bde61edc8e369b2303797899"
