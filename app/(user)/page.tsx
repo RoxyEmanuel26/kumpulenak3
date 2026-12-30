@@ -320,47 +320,6 @@ export default async function UserHome({
           videos={videos}
         />
 
-        {/* ── Partner 4K UHD & Specialty Hubs (Editorial Dofollow) ───────── */}
-        {page === 1 && (
-          <section
-            aria-label="Partner 4K and specialty video directories"
-            className="rounded-xl bg-[#161616] border border-white/[0.07] p-4 space-y-2.5"
-          >
-            <h2 className="font-heading text-xs font-bold uppercase tracking-wider text-[#B8B8B8]">
-              Explore Specialty 4K UHD &amp; Performer Directories
-            </h2>
-            <nav
-              aria-label="Partner specialty hubs"
-              className="flex flex-wrap items-center gap-2"
-            >
-              <a
-                href="https://www.lusthub.my.id/4k"
-                target="_blank"
-                rel="noopener"
-                className="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] border border-white/[0.08] text-xs text-[#E5E5E5] hover:text-white hover:bg-[#2A2A2A] hover:border-[#f6396c]/50 transition-all font-medium"
-              >
-                4K UHD &amp; 60fps Video Hub
-              </a>
-              <a
-                href="https://www.lusthub.my.id/pornstar"
-                target="_blank"
-                rel="noopener"
-                className="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] border border-white/[0.08] text-xs text-[#E5E5E5] hover:text-white hover:bg-[#2A2A2A] hover:border-[#f6396c]/50 transition-all font-medium"
-              >
-                94 Verified Pornstar Archives
-              </a>
-              <a
-                href="https://www.lusthub.my.id/longest"
-                target="_blank"
-                rel="noopener"
-                className="px-3.5 py-1.5 rounded-full bg-[#1F1F1F] border border-white/[0.08] text-xs text-[#E5E5E5] hover:text-white hover:bg-[#2A2A2A] hover:border-[#f6396c]/50 transition-all font-medium"
-              >
-                Full-Length 20m+ Uncut Movies
-              </a>
-            </nav>
-          </section>
-        )}
-
         {/* ── Adsterra Bottom Banner (300×250 Medium Rectangle) ───────────── */}
         <AdsterraBanner
           adKey="3f7aeb74bde61edc8e369b2303797899"
