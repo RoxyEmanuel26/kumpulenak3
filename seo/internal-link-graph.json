@@ -1,0 +1,767 @@
+{
+  "generatedAt": "2027-01-01T14:38:28.103Z",
+  "site": "https://www.lusthub.web.id",
+  "totalTrackedRoutes": 45,
+  "totalMoneyPages": 35,
+  "hasMobileSsrFooter": true,
+  "hasWatchContextualBodyLinks": true,
+  "orphanMoneyPages": [],
+  "underlinkedMoneyPages": [
+    "/category/bdsm",
+    "/category/hentai",
+    "/category/stepmom",
+    "/category/blowjob",
+    "/category/indian",
+    "/category/indonesia",
+    "/category/latina"
+  ],
+  "pages": [
+    {
+      "route": "/about",
+      "file": "app/(user)/about/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/contact",
+      "file": "app/(user)/contact/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/library",
+      "file": "app/(user)/library/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": false,
+      "money": false
+    },
+    {
+      "route": "/privacy",
+      "file": "app/(user)/privacy/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/results",
+      "file": "app/(user)/results/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": false,
+      "money": false
+    },
+    {
+      "route": "/terms",
+      "file": "app/(user)/terms/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/watch",
+      "file": "app/(user)/watch/page.tsx",
+      "contextualInbound": 0,
+      "linkedFrom": [],
+      "inNavOrFooter": false,
+      "money": false
+    },
+    {
+      "route": "/compliance",
+      "file": "app/(user)/compliance/page.tsx",
+      "contextualInbound": 1,
+      "linkedFrom": [
+        "/about"
+      ],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/dmca",
+      "file": "app/(user)/dmca/page.tsx",
+      "contextualInbound": 1,
+      "linkedFrom": [
+        "/about"
+      ],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/category/bdsm",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 4,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/hardcore",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/hentai",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 4,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/japanese",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/stepmom",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 4,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/milf",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/blowjob",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 5,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/cumshot",
+        "/category/pov",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/indian",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 5,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/asian",
+        "/category/indonesia",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/indonesia",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 5,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/asian",
+        "/category/indian",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/latina",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 5,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/big-ass",
+        "/category/brunette",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/bbw",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 6,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/big-ass",
+        "/category/big-tits",
+        "/category/ebony",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/ebony",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 6,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/bbw",
+        "/category/big-ass",
+        "/category/interracial",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/japanese",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 6,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/asian",
+        "/category/hentai",
+        "/category/korean",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/korean",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 6,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/asian",
+        "/category/hentai",
+        "/category/japanese",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/squirt",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 6,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/cumshot",
+        "/category/lesbian",
+        "/category/masturbation",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/threesome",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 6,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/cuckold",
+        "/category/gangbang",
+        "/category/lesbian",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/brunette",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 7,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/blonde",
+        "/category/european",
+        "/category/latina",
+        "/category/petite",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/cumshot",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 7,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/blowjob",
+        "/category/creampie",
+        "/category/gangbang",
+        "/category/squirt",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/lesbian",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 7,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/masturbation",
+        "/category/squirt",
+        "/category/teen",
+        "/category/threesome",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/masturbation",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 7,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/korean",
+        "/category/lesbian",
+        "/category/petite",
+        "/category/squirt",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/anal",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/bdsm",
+        "/category/big-ass",
+        "/category/european",
+        "/category/gangbang",
+        "/category/hardcore",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/asian",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/hentai",
+        "/category/indian",
+        "/category/indonesia",
+        "/category/japanese",
+        "/category/korean",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/big-ass",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/anal",
+        "/category/bbw",
+        "/category/big-tits",
+        "/category/ebony",
+        "/category/latina",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/cuckold",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/homemade",
+        "/category/interracial",
+        "/category/milf",
+        "/category/stepmom",
+        "/category/threesome",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/gangbang",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/anal",
+        "/category/bdsm",
+        "/category/cumshot",
+        "/category/hardcore",
+        "/category/threesome",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/interracial",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/anal",
+        "/category/cuckold",
+        "/category/ebony",
+        "/category/gangbang",
+        "/category/hardcore",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/petite",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/asian",
+        "/category/blonde",
+        "/category/brunette",
+        "/category/masturbation",
+        "/category/teen",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/teen",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 8,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/blowjob",
+        "/category/hentai",
+        "/category/lesbian",
+        "/category/petite",
+        "/category/pov",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/hardcore",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 9,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/anal",
+        "/category/bdsm",
+        "/category/big-tits",
+        "/category/gangbang",
+        "/category/interracial",
+        "/category/threesome",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/big-tits",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 10,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/bbw",
+        "/category/big-ass",
+        "/category/blonde",
+        "/category/hardcore",
+        "/category/latina",
+        "/category/milf",
+        "/category/stepmom",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/creampie",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 10,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/amateur",
+        "/category/cuckold",
+        "/category/cumshot",
+        "/category/homemade",
+        "/category/japanese",
+        "/category/pov",
+        "/category/stepmom",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/european",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 10,
+      "linkedFrom": [
+        "/",
+        "/about",
+        "/categories",
+        "/category/amateur",
+        "/category/anal",
+        "/category/bdsm",
+        "/category/blonde",
+        "/category/brunette",
+        "/category/threesome",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/pov",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 10,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/amateur",
+        "/category/blowjob",
+        "/category/creampie",
+        "/category/cumshot",
+        "/category/homemade",
+        "/category/petite",
+        "/category/teen",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/blonde",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 12,
+      "linkedFrom": [
+        "/",
+        "/about",
+        "/categories",
+        "/category/big-tits",
+        "/category/blowjob",
+        "/category/brunette",
+        "/category/european",
+        "/category/interracial",
+        "/category/milf",
+        "/category/petite",
+        "/category/stepmom",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/homemade",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 12,
+      "linkedFrom": [
+        "/",
+        "/categories",
+        "/category/amateur",
+        "/category/creampie",
+        "/category/cuckold",
+        "/category/indian",
+        "/category/indonesia",
+        "/category/korean",
+        "/category/masturbation",
+        "/category/pov",
+        "/category/teen",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": false,
+      "money": true
+    },
+    {
+      "route": "/category/milf",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 19,
+      "linkedFrom": [
+        "/",
+        "/about",
+        "/categories",
+        "/category/amateur",
+        "/category/bbw",
+        "/category/bdsm",
+        "/category/big-tits",
+        "/category/blonde",
+        "/category/creampie",
+        "/category/cuckold",
+        "/category/ebony",
+        "/category/european",
+        "/category/homemade",
+        "/category/indian",
+        "/category/interracial",
+        "/category/latina",
+        "/category/squirt",
+        "/category/stepmom",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/category/amateur",
+      "file": "app/(user)/category/[slug]/page.tsx",
+      "contextualInbound": 22,
+      "linkedFrom": [
+        "/",
+        "/about",
+        "/categories",
+        "/category/bbw",
+        "/category/blowjob",
+        "/category/brunette",
+        "/category/creampie",
+        "/category/ebony",
+        "/category/european",
+        "/category/homemade",
+        "/category/indian",
+        "/category/indonesia",
+        "/category/japanese",
+        "/category/korean",
+        "/category/latina",
+        "/category/lesbian",
+        "/category/masturbation",
+        "/category/milf",
+        "/category/pov",
+        "/category/squirt",
+        "/category/teen",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    },
+    {
+      "route": "/",
+      "file": "app/(user)/page.tsx",
+      "contextualInbound": 36,
+      "linkedFrom": [
+        "/about",
+        "/categories",
+        "/category/amateur",
+        "/category/anal",
+        "/category/asian",
+        "/category/bbw",
+        "/category/bdsm",
+        "/category/big-ass",
+        "/category/big-tits",
+        "/category/blonde",
+        "/category/blowjob",
+        "/category/brunette",
+        "/category/creampie",
+        "/category/cuckold",
+        "/category/cumshot",
+        "/category/ebony",
+        "/category/european",
+        "/category/gangbang",
+        "/category/hardcore",
+        "/category/hentai",
+        "/category/homemade",
+        "/category/indian",
+        "/category/indonesia",
+        "/category/interracial",
+        "/category/japanese",
+        "/category/korean",
+        "/category/latina",
+        "/category/lesbian",
+        "/category/masturbation",
+        "/category/milf",
+        "/category/petite",
+        "/category/pov",
+        "/category/squirt",
+        "/category/stepmom",
+        "/category/teen",
+        "/category/threesome"
+      ],
+      "inNavOrFooter": true,
+      "money": false
+    },
+    {
+      "route": "/categories",
+      "file": "app/(user)/categories/page.tsx",
+      "contextualInbound": 37,
+      "linkedFrom": [
+        "/",
+        "/about",
+        "/category/amateur",
+        "/category/anal",
+        "/category/asian",
+        "/category/bbw",
+        "/category/bdsm",
+        "/category/big-ass",
+        "/category/big-tits",
+        "/category/blonde",
+        "/category/blowjob",
+        "/category/brunette",
+        "/category/creampie",
+        "/category/cuckold",
+        "/category/cumshot",
+        "/category/ebony",
+        "/category/european",
+        "/category/gangbang",
+        "/category/hardcore",
+        "/category/hentai",
+        "/category/homemade",
+        "/category/indian",
+        "/category/indonesia",
+        "/category/interracial",
+        "/category/japanese",
+        "/category/korean",
+        "/category/latina",
+        "/category/lesbian",
+        "/category/masturbation",
+        "/category/milf",
+        "/category/petite",
+        "/category/pov",
+        "/category/squirt",
+        "/category/stepmom",
+        "/category/teen",
+        "/category/threesome",
+        "/watch/[id] (contextual-body)"
+      ],
+      "inNavOrFooter": true,
+      "money": true
+    }
+  ]
+}

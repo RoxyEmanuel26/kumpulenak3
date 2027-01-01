@@ -1,3 +1,5 @@
+import { TIER1_CATEGORIES } from "@/lib/category-config";
+
 export interface GeminiClassificationResult {
   cleanedTags: string[];
   category: string;
@@ -38,21 +40,22 @@ export const GeminiAPI = {
       return fallbackResult;
     }
 
+    const allowedCategories = TIER1_CATEGORIES.map((c) => c.name).join(", ");
     const prompt = `
-      Classify the following video for a premium website catalog.
+      Classify the following video for a premium US & European adult website catalog.
       Video Title: "${title}"
       Original Keywords: "${keywords}"
 
       Perform the following analysis:
       1. Clean up original keywords from duplicates, typos, and make clean tags in lowercase format (max 10 most relevant tags).
-      2. Determine the single most matching category (e.g. Teen, Amateur, MILF, College, POV, Asian, Anal, Solo, etc.).
+      2. Determine the single most matching category STRICTLY from this list: [${allowedCategories}].
       3. Detect if the title contains spam, extreme clickbait, or scams (isSpam = true/false).
       CRITICAL RULE: If the video contains or implies gay, male-on-male, shemale, ladyboy, trans, or homosexual content, you MUST set isSpam = true so it is filtered out of our straight-only catalog.
       4. Provide scores (0 to 100) for:
          - trending: current virality potential / trendiness.
          - engagement: viewer interest / click ratio.
          - spam: probability that the title is spam.
-      5. Write a compelling SEO description in English (1-2 sentences) to improve Google search performance.
+      5. Write a compelling SEO description in natural US/UK English (1-2 sentences) preserving any performer or studio name in the title to improve Google search CTR.
     `;
 
     const requestBody = JSON.stringify({

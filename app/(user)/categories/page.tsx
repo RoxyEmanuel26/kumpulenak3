@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { Metadata } from "next";
+import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 import { CategoriesClient } from "./CategoriesClient";
 import { AdsterraBanner } from "@/components/ads/AdsterraBanner";
@@ -14,8 +15,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.lusthub.web.id"
 export const revalidate = 86400;
 
 export const metadata: Metadata = {
-  title: "Browse All Adult Video Categories",
-  description: "Browse all porn video categories on LustHub. Find exactly what you're looking for — from amateur to HD, Asian to MILF and everything in between.",
+  title: "Free HD Porn Categories & Channels",
+  description: "Browse 34 curated HD porn video categories on LustHub—European, MILF, Amateur, Blonde, Big Tits, Big Ass, Anal, Masturbation, BBW, Cuckold, and more.",
   alternates: {
     canonical: `${SITE_URL}/categories`,
     languages: {
@@ -24,11 +25,11 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Browse All Categories \u2014 LustHub",
-    description: "Browse all porn video categories on LustHub. Find exactly what you're looking for — amateur, HD, Asian, MILF, Lesbian and more.",
+    title: "Free HD Porn Categories & Channels — LustHub",
+    description: "Browse 34 curated HD porn video categories on LustHub—European, MILF, Amateur, Blonde, Big Tits, Big Ass, Anal, Masturbation, BBW, Cuckold, and more.",
     type: "website",
     locale: "en_US",
-    alternateLocale: ["en_GB", "de_DE", "fr_FR", "es_ES", "ja_JP", "ko_KR", "id_ID"],
+    alternateLocale: ["en_GB", "en_CA", "en_AU", "de_DE", "fr_FR", "es_ES", "nl_NL"],
     url: `${SITE_URL}/categories`,
     siteName: "LustHub",
     images: [
@@ -36,14 +37,14 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/logo.webp`,
         width: 512,
         height: 512,
-        alt: "LustHub \u2014 Browse All Categories",
+        alt: "LustHub — Free HD Porn Categories & Channels",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Browse All Categories \u2014 LustHub",
-    description: "Browse all porn video categories on LustHub.",
+    title: "Free HD Porn Categories & Channels — LustHub",
+    description: "Browse 34 curated HD adult video categories organized by genre and region on LustHub.",
     images: [`${SITE_URL}/logo.webp`],
   },
 };
@@ -119,18 +120,23 @@ const CATEGORY_MAPPING = [
   { name: "Behind The Scenes", imageId: "64" },
   { name: "Compilation", imageId: "27" },
   { name: "Interviews", imageId: "45" },
+  { name: "Cuckold", imageId: "32" },
+  { name: "Stepmom", imageId: "53" },
+  { name: "Gangbang", imageId: "26" },
   { name: "Solo Male", imageId: "56" }
 ];
 
 export default async function CategoriesPage() {
-  // Gracefully attempt DB lookup for video counts; fall back to static list on error.
+  // Gracefully attempt DB lookup for real video counts; fall back to static list on error.
   // Categories page MUST render even if the external PostgreSQL database is unreachable.
   let dbCategories: { name: string; count: number }[] = [];
   try {
     const rawCategories = await sql`
-      SELECT name, 0 as count 
-      FROM "Category" 
-      ORDER BY name ASC
+      SELECT c.name, COUNT(vc."videoId")::int as count
+      FROM "Category" c
+      LEFT JOIN "VideoCategory" vc ON vc."categoryId" = c.id
+      GROUP BY c.name
+      ORDER BY c.name ASC
     `;
     dbCategories = (rawCategories as unknown) as { name: string; count: number }[];
   } catch (err: any) {
@@ -230,18 +236,87 @@ export default async function CategoriesPage() {
     <>
       {/* Categories JSON-LD graph — server-side */}
       <JsonLd data={categoriesJsonLd} />
-      <div className="container mx-auto max-w-7xl px-4 py-6 space-y-6">
-        <div className="border-b border-white/5 pb-4 text-left">
-          <h1 className="text-xl font-bold text-white flex items-center gap-2">
-            <LayoutGrid className="h-5 w-5 text-red-500" />
-            Browse Categories
+      <div className="container mx-auto max-w-7xl px-4 py-6 space-y-8">
+        <header className="border-b border-white/5 pb-5 text-left space-y-2.5">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-mono">
+            <Link href="/" className="hover:text-white transition-colors">Home</Link>
+            <span>/</span>
+            <span className="text-white">Categories</span>
+          </nav>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-white flex items-center gap-2.5 font-heading">
+            <LayoutGrid className="h-6 w-6 text-red-500 shrink-0" />
+            Free HD Porn Video Categories &amp; Channels
           </h1>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            Explore all {finalCategories.length} media classification channels
+          <p className="text-xs sm:text-sm text-[#CFCFCF] leading-relaxed max-w-3xl">
+            Browse {TIER1_CATEGORIES.length} dedicated, SEO-curated HD video hubs alongside {finalCategories.length} filterable tags on LustHub. Every Tier-1 channel is backed by verified, active 720p/1080p streams—organized across American, European, specialized fetish, and global niches with zero signup required.
           </p>
-        </div>
+        </header>
 
         <CategoriesClient categories={finalCategories} />
+
+        {/* ── Semantic SSR Directory Table of all 34 Tier-1 Money Hubs ──
+             Gives Googlebot substantive indexable HTML structure so /categories
+             regains and holds full indexation as LustHub's topical hub directory.
+        */}
+        <section
+          aria-label="Curated HD categories directory table"
+          className="rounded-2xl bg-[#141414] border border-white/[0.07] p-4 sm:p-6 space-y-4"
+        >
+          <div className="space-y-1.5">
+            <h2 className="font-heading text-base sm:text-lg font-bold text-white">
+              Complete Directory of {TIER1_CATEGORIES.length} Curated HD Channels
+            </h2>
+            <p className="text-xs sm:text-sm text-[#B8B8B8] leading-relaxed max-w-3xl">
+              Each curated channel below has its own dedicated feed with spam-filtered titles, daily upstream removal checks, and instant browser streaming on mobile and desktop.
+            </p>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+            <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
+              <caption className="sr-only">
+                Directory of all 34 curated HD porn video categories on LustHub
+              </caption>
+              <thead className="bg-[#1B1B1B] text-[#B8B8B8] font-mono text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th scope="col" className="px-3.5 py-2.5 border-b border-white/[0.07]">
+                    HD Category Hub
+                  </th>
+                  <th scope="col" className="px-3.5 py-2.5 border-b border-white/[0.07]">
+                    Group
+                  </th>
+                  <th scope="col" className="px-3.5 py-2.5 border-b border-white/[0.07]">
+                    Matched Sub-Genres &amp; Tags
+                  </th>
+                  <th scope="col" className="px-3.5 py-2.5 border-b border-white/[0.07]">
+                    Quality
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06] text-[#DCDCDC]">
+                {TIER1_CATEGORIES.map((cat) => (
+                  <tr key={cat.slug} className="hover:bg-white/[0.03] transition-colors">
+                    <th scope="row" className="px-3.5 py-2.5 font-semibold whitespace-nowrap">
+                      <Link
+                        href={`/category/${cat.slug}`}
+                        className="text-white hover:text-[#ff6b93] hover:underline transition-colors"
+                      >
+                        {cat.title}
+                      </Link>
+                    </th>
+                    <td className="px-3.5 py-2.5 whitespace-nowrap font-mono text-[11px] text-[#A8A8A8]">
+                      {cat.regionGroup}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-[#B5B5B5]">
+                      {cat.queryAliases.slice(0, 5).join(", ")}
+                    </td>
+                    <td className="px-3.5 py-2.5 whitespace-nowrap font-mono text-[11px] text-[#C8C8C8]">
+                      Free 1080p HD
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         {/* ── Adsterra Bottom Banner (300×250 Medium Rectangle) ─────────── */}
         <AdsterraBanner

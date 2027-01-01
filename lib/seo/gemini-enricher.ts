@@ -72,6 +72,15 @@ function validateQuality(
     return `FAQ count invalid: ${output.faq?.length || 0} items (expected 2-3)`;
   }
 
+  // Preserve JAV studio codes (e.g. SONE-248, IPX-698, PRED-884) — top long-tail search magnets
+  const javCodeMatch = input.title.match(/\b([A-Z]{2,6}-\d{2,5})\b/i);
+  if (javCodeMatch) {
+    const code = javCodeMatch[1].toUpperCase();
+    if (!output.seo_title.toUpperCase().includes(code)) {
+      return `Dropped JAV code "${code}" from seo_title`;
+    }
+  }
+
   // Similarity check: Reject if description is essentially a copy-paste of raw title/keywords
   const rawInput = `${input.title} ${input.keywords || ""}`;
   const similarity = calculateTextSimilarity(rawInput, output.meta_description);
@@ -116,14 +125,16 @@ ${JSON.stringify(videos, null, 2)}
 Strict Editorial Guidelines:
 1. Use ONLY the provided metadata (title, keywords, length, views).
 2. DO NOT hallucinate or invent fake names, performers, or fictional studio details not in the input.
-3. Language: English. Natural, engaging, human-written tone (never sounding like an AI template).
-4. Strictly NO clickbait, NO keyword-stuffing, NO spam repetitions.
-5. Provide a valid JSON array of objects conforming exactly to this structure:
+3. CRITICAL PERFORMER / STUDIO / CODE PRESERVATION RULE: If the input title contains any real performer name (e.g. "Valentina Nappi", "Britt Blair", "Reagan Lush", "Angela White"), studio/series name (e.g. "Blacked", "Vixen", "Brazzers", "Evil Angel", "FamilySwap"), or JAV studio code (e.g. "SONE-248", "IPX-698", "PRED-884"), you MUST KEEP those exact names/codes near the FRONT of "seo_title" and include them in "meta_description". Never replace known performer or studio names with vague generic adjectives.
+4. STRIP GARBAGE PREFIXES/SUFFIXES: Remove ugly numeric dump prefixes (e.g. "4965813 "), random trailing upload hashes (e.g. "LtQIs9H"), or broken brackets while keeping the core performer/scene title crisp.
+5. Language: Natural US/UK English tailored for American and European searchers (never sounding like an AI template).
+6. Strictly NO clickbait, NO keyword-stuffing, NO spam repetitions.
+7. Provide a valid JSON array of objects conforming exactly to this structure:
 [
   {
     "video_id": "string (matches input video id)",
-    "seo_title": "string (clean, enticing title, strictly 15 to 60 characters)",
-    "meta_description": "string (honest, click-worthy meta description, strictly 120 to 155 characters)",
+    "seo_title": "string (clean, high-CTR title preserving exact performer/studio/code at the front, strictly 38 to 60 characters)",
+    "meta_description": "string (honest, click-worthy meta description mentioning performer/niche + Free HD streaming with no signup, strictly 125 to 155 characters)",
     "summary": "string (2 to 3 well-crafted sentences summarizing theme and action)",
     "highlights": ["string", "string", "string"] (3 to 5 key highlights),
     "tags": ["string", "string", "string"] (3 to 6 curated tags),

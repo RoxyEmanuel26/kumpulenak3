@@ -18,8 +18,11 @@ import { invalidateSitemapCache } from "@/lib/sitemap";
 import { cache } from "react";
 import { buildWatchUrl, extractVideoId } from "@/lib/video/slug";
 import { toProxiedThumbUrl } from "@/lib/video/thumb-url";
-import { TIER1_CATEGORIES } from "@/lib/category-config";
-import { slugify } from "@/lib/utils";
+import {
+  cleanDisplayVideoTitle,
+  matchTier1Categories,
+  pickCategoryAnchor,
+} from "@/lib/category-config";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getEnrichedVideo } from "@/lib/seo/enrichment-store";
 
@@ -283,14 +286,14 @@ export async function generateMetadata({
   // Fetch enriched AI metadata if available (Fase 5C)
   const enriched = await getCachedEnrichedVideo(video.id);
 
-  const displayTitle = enriched?.seo_title || video.title;
+  const displayTitle = enriched?.seo_title || cleanDisplayVideoTitle(video.title);
 
   // Use clean AI SEO Description if available (ignoring broken competitor fallback templates)
   const rawDbDesc = "seoDescription" in video ? (video.seoDescription as string | null) : null;
   const cleanDbDesc = !isCompetitorFallbackDesc(rawDbDesc) ? rawDbDesc!.trim() : null;
   const description = enriched?.meta_description ||
     cleanDbDesc ||
-    buildVideoDescription(video.title, video.keywords);
+    buildVideoDescription(displayTitle, video.keywords);
 
   // Watch pages are indexable by default, EXCEPT ultra-short/URL-spam titles
   // (e.g. 6-char "a-japa" non-DB videos) already excluded from sitemaps so Google
@@ -315,7 +318,7 @@ export async function generateMetadata({
       description,
       type: "video.other",
       locale: "en_US",
-      alternateLocale: ["en_GB", "de_DE", "fr_FR", "es_ES", "ja_JP", "ko_KR", "id_ID"],
+      alternateLocale: ["en_GB", "en_CA", "en_AU", "de_DE", "fr_FR", "es_ES", "nl_NL"],
       url: canonicalUrl,
       siteName: "LustHub",
       ...(thumbUrl ? { images: [{ url: thumbUrl, width: thumbWidth, height: thumbHeight, alt: displayTitle }] } : {}),
@@ -368,15 +371,18 @@ export default async function WatchVideoPage({
 
   // Fetch enriched AI metadata if available (Fase 5C)
   const enriched = await getCachedEnrichedVideo(video.id);
+  const displayTitle = enriched?.seo_title || cleanDisplayVideoTitle(video.title);
 
-  // Match keyword to a Tier-1 category for breadcrumbs & semantic hierarchy
+  // Match keywords & title to Tier-1 categories via multi-alias word-boundary detection
+  // (prioritizing EU/US Core & Niche hubs so European/US scenes route cleanly to their real hubs).
   const keywords = typeof video.keywords === "string" && video.keywords ? video.keywords.split(",") : [];
-  const primaryCat = keywords
-    .map((k) => {
-      const slug = slugify(k.trim());
-      return TIER1_CATEGORIES.find((c) => c.slug === slug);
-    })
-    .find(Boolean);
+  const matchedCats = matchTier1Categories(video.title, video.keywords, 4);
+  const primaryCat = matchedCats[0] ?? null;
+  const matchedCategoryLinks = matchedCats.map((cat, idx) => ({
+    name: cat.name,
+    slug: cat.slug,
+    anchor: pickCategoryAnchor(cat, `${video.id}-cat-${idx}`),
+  }));
 
   // Prioritize 6 curated, sitemap-indexed DB videos for Recommended Videos so internal
   // link equity flows across stable catalog pages while keeping mobile watch page
@@ -427,10 +433,10 @@ export default async function WatchVideoPage({
   const cleanDbDesc = !isCompetitorFallbackDesc(rawDbDesc) ? rawDbDesc!.trim() : null;
   const description = enriched?.meta_description ||
     cleanDbDesc ||
-    buildVideoDescription(video.title, video.keywords);
+    buildVideoDescription(displayTitle, video.keywords);
 
   const editorialOverview = buildRichVideoOverview({
-    title: enriched?.seo_title || video.title,
+    title: displayTitle,
     keywords: video.keywords,
     lengthSec: video.length_sec,
     lengthMin: video.length_min,
@@ -455,7 +461,7 @@ export default async function WatchVideoPage({
     "@context": "https://schema.org",
     "@type": "VideoObject",
     "@id": `${canonicalUrl}#video`,
-    "name": enriched?.seo_title || video.title,
+    "name": displayTitle,
     "description": description,
     "url": canonicalUrl,
     "embedUrl": cleanEmbedUrl,
@@ -508,7 +514,7 @@ export default async function WatchVideoPage({
     {
       "@type": "ListItem",
       "position": 3,
-      "name": video.title,
+      "name": displayTitle,
       "item": canonicalUrl,
     },
   ];
@@ -527,7 +533,7 @@ export default async function WatchVideoPage({
     "@type": "WebPage",
     "@id": `${canonicalUrl}#webpage`,
     "url": canonicalUrl,
-    "name": enriched?.seo_title || video.title,
+    "name": displayTitle,
     "description": description,
     "inLanguage": "en",
     "isPartOf": { "@id": `${SITE_URL}/#website` },
@@ -570,6 +576,8 @@ export default async function WatchVideoPage({
         video={video as any} 
         relatedVideos={related} 
         primaryCategory={primaryCat ? { name: primaryCat.name, slug: primaryCat.slug } : null}
+        matchedCategories={matchedCategoryLinks}
+        displayTitle={displayTitle}
         enriched={enriched}
         editorialOverview={editorialOverview}
       />

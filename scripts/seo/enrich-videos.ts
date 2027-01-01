@@ -68,6 +68,10 @@ async function runEnrichment() {
           AND LOWER(TRIM(v.title)) NOT IN ('3xxx', 'p4wgp0v', 'xxxraw', 'chatu video', 'webcam show', 'hd video')
           AND se."videoId" IS NULL
         ORDER BY
+          (
+            v.title ~* '\m(european|milf|amateur|blonde|brunette|big tits|big ass|pov|anal|creampie|latina|ebony|interracial|bbw|cuckold|stepmom|petite|squirt|bdsm|gangbang|blacked|brazzers|vixen|czech|french|german|british)\M'
+            OR v.keywords ~* '\m(european|milf|amateur|blonde|brunette|big tits|big ass|pov|anal|creampie|latina|ebony|interracial|bbw|cuckold|stepmom|petite|squirt|bdsm|gangbang|czech|french|german|british)\M'
+          ) DESC,
           (v."aiDescription" IS NULL OR v."aiDescription" ILIKE '%Find more of the best Eporner videos catalog%') DESC,
           v.views DESC,
           v."addedAt" DESC NULLS LAST

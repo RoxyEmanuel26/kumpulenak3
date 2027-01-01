@@ -5,17 +5,26 @@ import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useUI } from "./UIContext";
 import {
-  Home, 
-  Flame, 
-  Clock, 
-  ThumbsUp, 
-  Compass, 
+  Home,
+  Flame,
+  Clock,
+  ThumbsUp,
+  Compass,
   PlaySquare,
   LayoutGrid,
-  Globe,
-  ExternalLink
 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
+
+const SIDEBAR_TOP_CATEGORIES = [
+  { label: "European", href: "/category/european", slug: "european" },
+  { label: "MILF", href: "/category/milf", slug: "milf" },
+  { label: "Amateur", href: "/category/amateur", slug: "amateur" },
+  { label: "Blonde", href: "/category/blonde", slug: "blonde" },
+  { label: "Big Tits", href: "/category/big-tits", slug: "big-tits" },
+  { label: "Big Ass", href: "/category/big-ass", slug: "big-ass" },
+  { label: "POV", href: "/category/pov", slug: "pov" },
+  { label: "Anal", href: "/category/anal", slug: "anal" },
+];
 
 
 export function Sidebar() {
@@ -74,28 +83,6 @@ export function Sidebar() {
             </Link>
           );
         })}
-
-        <a
-          href="https://nicevx.com"
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="flex flex-col items-center justify-center w-[64px] h-[72px] rounded-xl transition-all mb-1 cursor-pointer group text-[#AAAAAA] hover:bg-white/5 hover:text-white mt-auto"
-          title="nicevx.com"
-        >
-          <Globe className="h-5 w-5 mb-1.5 text-[#f6396c] transition-transform group-hover:scale-110" />
-          <span className="text-[9px] tracking-wide select-none text-[#f6396c]">NiceVX</span>
-        </a>
-
-        <a
-          href="https://www.missav-j.com"
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          className="flex flex-col items-center justify-center w-[64px] h-[72px] rounded-xl transition-all mb-1 cursor-pointer group text-[#AAAAAA] hover:bg-white/5 hover:text-white"
-          title="Free JAV"
-        >
-          <Globe className="h-5 w-5 mb-1.5 text-[#f6396c] transition-transform group-hover:scale-110" />
-          <span className="text-[9px] tracking-wide select-none text-[#f6396c]">Free JAV</span>
-        </a>
       </aside>
     );
   }
@@ -135,20 +122,12 @@ export function Sidebar() {
         </div>
 
         {/* ── Top Categories section ───────────────────────────────
-             6 hardcoded Tier-1 categories — gives site-wide direct
-             pathway to category pages on every page for crawlers and users.
-             Text-only links (no icons) to keep sidebar compact.
+             8 EU/US high-CPM Tier-1 hubs — strengthens desktop nav equity
+             while keeping primary chrome 100% focused on LustHub vertical.
         */}
         <div className="px-2 py-4 border-b border-white/5">
           <h4 className="px-4 text-[11px] font-bold text-[#f6396c] uppercase tracking-wider mb-2 font-mono">Top Categories</h4>
-          {[
-            { label: "Japanese", href: "/category/japanese", slug: "japanese" },
-            { label: "MILF", href: "/category/milf", slug: "milf" },
-            { label: "Amateur", href: "/category/amateur", slug: "amateur" },
-            { label: "European", href: "/category/european", slug: "european" },
-            { label: "Latina", href: "/category/latina", slug: "latina" },
-            { label: "Asian", href: "/category/asian", slug: "asian" },
-          ].map((item) => (
+          {SIDEBAR_TOP_CATEGORIES.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -164,32 +143,6 @@ export function Sidebar() {
         <div className="px-2 py-4 border-b border-white/5 space-y-0.5">
           <h4 className="px-4 text-[11px] font-bold text-[#f6396c] uppercase tracking-wider mb-2 font-mono">Library</h4>
           {personalItems.map(renderItem)}
-
-          <a
-            href="https://nicevx.com"
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-          >
-            <div className="flex items-center gap-6">
-              <Globe className="h-5 w-5 text-[#f6396c] transition-transform group-hover:scale-105 shrink-0" />
-              <span className="text-sm select-none truncate">nicevx.com</span>
-            </div>
-            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-white transition-colors shrink-0" />
-          </a>
-          
-          <a
-            href="https://www.missav-j.com"
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-          >
-            <div className="flex items-center gap-6">
-              <Globe className="h-5 w-5 text-[#f6396c] transition-transform group-hover:scale-105 shrink-0" />
-              <span className="text-sm select-none truncate">Free JAV</span>
-            </div>
-            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-white transition-colors shrink-0" />
-          </a>
         </div>
 
         {/* Footer */}
@@ -240,14 +193,7 @@ export function Sidebar() {
             {/* Top Categories — mobile drawer */}
             <div className="px-2 py-4 border-t border-white/5">
               <h4 className="px-4 text-[10px] font-bold text-[#f6396c] uppercase tracking-wider mb-2 font-mono">Top Categories</h4>
-              {[
-                { label: "Japanese", href: "/category/japanese", slug: "japanese" },
-                { label: "MILF", href: "/category/milf", slug: "milf" },
-                { label: "Amateur", href: "/category/amateur", slug: "amateur" },
-                { label: "European", href: "/category/european", slug: "european" },
-                { label: "Latina", href: "/category/latina", slug: "latina" },
-                { label: "Asian", href: "/category/asian", slug: "asian" },
-              ].map((item) => (
+              {SIDEBAR_TOP_CATEGORIES.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -265,34 +211,6 @@ export function Sidebar() {
             <div className="px-2 py-4 border-t border-white/5 space-y-0.5">
               <h4 className="px-4 text-[10px] font-bold text-[#f6396c] uppercase tracking-wider mb-2 font-mono">Library</h4>
               {personalItems.map(renderItem)}
-
-              <a
-                href="https://nicevx.com"
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-6">
-                  <Globe className="h-5 w-5 text-[#f6396c] transition-transform group-hover:scale-105 shrink-0" />
-                  <span className="text-sm select-none truncate">nicevx.com</span>
-                </div>
-                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-white transition-colors shrink-0" />
-              </a>
-
-              <a
-                href="https://www.missav-j.com"
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between px-4 py-2.5 rounded-xl text-[#AAAAAA] hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-6">
-                  <Globe className="h-5 w-5 text-[#f6396c] transition-transform group-hover:scale-105 shrink-0" />
-                  <span className="text-sm select-none truncate">Free JAV</span>
-                </div>
-                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/60 group-hover:text-white transition-colors shrink-0" />
-              </a>
             </div>
 
             <div className="p-6 text-[10px] text-muted-foreground/50 mt-auto space-y-2">

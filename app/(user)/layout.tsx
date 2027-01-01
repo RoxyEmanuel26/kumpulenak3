@@ -2,6 +2,7 @@ import { Topbar } from "@/components/layout/Topbar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { PageWrapper } from "@/components/layout/PageWrapper";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { WebVitals } from "@/components/analytics/WebVitals";
 import { Suspense } from "react";
 
@@ -21,7 +22,7 @@ export default async function UserLayout({
         <Suspense fallback={<div className="w-60 bg-[#0F0F0F] hidden md:block" />}>
           <Sidebar />
         </Suspense>
-        <PageWrapper>{children}</PageWrapper>
+        <PageWrapper footer={<SiteFooter />}>{children}</PageWrapper>
       </div>
 
       {/* Mobile bottom tab navigation */}

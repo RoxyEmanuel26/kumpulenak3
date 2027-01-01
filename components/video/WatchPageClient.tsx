@@ -33,10 +33,18 @@ import type { EnrichedVideoData } from "@/lib/seo/enrichment-store";
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.lusthub.web.id";
 
 
+interface WatchCategoryLink {
+  name: string;
+  slug: string;
+  anchor: string;
+}
+
 interface WatchPageClientProps {
   video: EpornerVideo;
   relatedVideos: EpornerVideo[];
   primaryCategory?: { name: string; slug: string } | null;
+  matchedCategories?: WatchCategoryLink[];
+  displayTitle?: string;
   enriched?: EnrichedVideoData | null;
   editorialOverview?: string;
 }
@@ -45,6 +53,8 @@ export function WatchPageClient({
   video,
   relatedVideos,
   primaryCategory,
+  matchedCategories,
+  displayTitle,
   enriched,
   editorialOverview,
 }: WatchPageClientProps) {
@@ -118,35 +128,51 @@ export function WatchPageClient({
   );
   const formattedDate = video.added ? formatVideoDate(video.added) : "";
 
+  const resolvedTitle = displayTitle || enriched?.seo_title || video.title;
+
   const playerNode = (
     <VideoPlayer
       embedUrl={cleanEmbedUrl}
-      title={video.title}
+      title={resolvedTitle}
       thumbnailUrl={proxiedThumb}
       isTheater={isTheater}
       onToggleTheater={() => setIsTheater(!isTheater)}
     />
   );
 
-  // Contextual Tier-1 category pills (always >= 1 link for unbroken crawl equity)
-  let catLinks = keywordsList
-    .map((tag) => ({ tag, slug: slugify(tag) }))
-    .filter(({ slug }) => TIER1_SLUGS.has(slug))
-    .filter((item, idx, arr) => arr.findIndex((x) => x.slug === item.slug) === idx)
-    .slice(0, 4);
+  // Contextual Tier-1 category links (uses alias-matched EU/US-first categories passed
+  // from the Server Component; falls back to high-CPM EU/US pillars instead of Asia).
+  let catLinks: WatchCategoryLink[] =
+    matchedCategories && matchedCategories.length > 0
+      ? matchedCategories
+      : keywordsList
+          .map((tag) => ({ name: tag, slug: slugify(tag), anchor: `free HD ${tag} porn videos` }))
+          .filter(({ slug }) => TIER1_SLUGS.has(slug))
+          .filter((item, idx, arr) => arr.findIndex((x) => x.slug === item.slug) === idx)
+          .slice(0, 4);
 
   if (catLinks.length === 0) {
     if (primaryCategory) {
-      catLinks = [{ tag: primaryCategory.name, slug: primaryCategory.slug }];
+      catLinks = [
+        {
+          name: primaryCategory.name,
+          slug: primaryCategory.slug,
+          anchor: `free HD ${primaryCategory.name} porn videos`,
+        },
+      ];
     } else {
       catLinks = [
-        { tag: "Japanese", slug: "japanese" },
-        { tag: "Asian", slug: "asian" },
-        { tag: "MILF", slug: "milf" },
-        { tag: "Amateur", slug: "amateur" },
+        { name: "European", slug: "european", anchor: "free HD European porn videos" },
+        { name: "MILF", slug: "milf", anchor: "free 1080p MILF porn videos" },
+        { name: "Amateur", slug: "amateur", anchor: "real amateur HD porn videos" },
+        { name: "Blonde", slug: "blonde", anchor: "hot blonde HD porn videos" },
       ];
     }
   }
+
+  // Primary & secondary contextual hubs for reverse internal linking inside upper editorial body
+  const contextualPrimary = catLinks[0];
+  const contextualSecondary = catLinks.length > 1 ? catLinks[1] : null;
 
   return (
     <div className="flex flex-col w-full min-w-0 overflow-x-clip bg-[#0F0F0F] text-white">
@@ -200,13 +226,13 @@ export function WatchPageClient({
                     <ChevronRight className="w-3 h-3 shrink-0 opacity-50" />
                   </>
                 )}
-                <span className="text-[#CCCCCC] truncate">{video.title}</span>
+                <span className="text-[#CCCCCC] truncate">{resolvedTitle}</span>
               </nav>
 
               {/* Title + Quick Stats */}
               <header className="space-y-2">
                 <h1 className="font-heading text-lg sm:text-xl lg:text-2xl font-bold tracking-tight leading-snug text-[#F5F5F5] text-balance break-words text-left">
-                  {video.title}
+                  {resolvedTitle}
                 </h1>
                 <h2 className="sr-only">Video Details and Tags</h2>
 
@@ -269,7 +295,7 @@ export function WatchPageClient({
                   {/* Share button */}
                   <ShareButton
                     url={`${SITE_URL}${buildWatchUrl(video.id, video.title)}`}
-                    title={video.title}
+                    title={resolvedTitle}
                   />
                 </div>
 
@@ -294,14 +320,14 @@ export function WatchPageClient({
                 <span className="text-[11px] text-[#8E8E8E] font-medium shrink-0 mr-0.5">
                   Categories:
                 </span>
-                {catLinks.map(({ tag, slug }) => (
+                {catLinks.map(({ name, slug }) => (
                   <Link
                     key={slug}
                     href={`/category/${slug}`}
                     onClick={() => trackEvent("category_cta_click", { category: slug, from_video: video.id })}
                     className="px-3 py-1 rounded-full bg-[#1B1B1B] border border-white/[0.09] text-xs text-[#D4D4D4] hover:text-white hover:bg-[#252525] hover:border-red-500/40 active:scale-[0.98] transition-all duration-200 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60"
                   >
-                    {tag}
+                    {name}
                   </Link>
                 ))}
               </div>
@@ -315,8 +341,46 @@ export function WatchPageClient({
                     About This Video
                   </h2>
                   <p className="text-[13px] sm:text-sm text-[#DCDCDC] leading-relaxed max-w-[70ch]">
-                    {editorialOverview || enriched?.summary || `Watch "${video.title}" in HD quality on LustHub.`}
+                    {editorialOverview || enriched?.summary || `Watch "${resolvedTitle}" in HD quality on LustHub.`}
                   </p>
+                  {/* Reverse Internal Linking (upper 40% of editorial body):
+                      Routes watch-page organic equity into matching EU/US money hubs
+                      using varied 3-7 word descriptive dofollow anchor phrases. */}
+                  {contextualPrimary && (
+                    <p
+                      data-seo="contextualCategorySentence"
+                      className="text-xs sm:text-[13px] text-[#B8B8B8] leading-relaxed max-w-[70ch]"
+                    >
+                      Looking for more scenes like this? Explore{" "}
+                      <Link
+                        href={`/category/${contextualPrimary.slug}`}
+                        onClick={() => trackEvent("category_cta_click", { category: contextualPrimary.slug, from_video: video.id })}
+                        className="text-[#ff6b93] hover:text-white underline underline-offset-2 font-medium"
+                      >
+                        {contextualPrimary.anchor}
+                      </Link>
+                      {contextualSecondary ? (
+                        <>
+                          {" "}or browse our{" "}
+                          <Link
+                            href={`/category/${contextualSecondary.slug}`}
+                            onClick={() => trackEvent("category_cta_click", { category: contextualSecondary.slug, from_video: video.id })}
+                            className="text-[#ff6b93] hover:text-white underline underline-offset-2 font-medium"
+                          >
+                            {contextualSecondary.anchor}
+                          </Link>
+                        </>
+                      ) : null}
+                      {" "}or check our{" "}
+                      <Link
+                        href="/categories"
+                        className="text-white hover:text-[#ff6b93] underline underline-offset-2"
+                      >
+                        full 34-channel HD directory
+                      </Link>
+                      .
+                    </p>
+                  )}
                   {enriched?.highlights && enriched.highlights.length > 0 && (
                     <ul className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#C4C4C4]">
                       {enriched.highlights.map((h, i) => (

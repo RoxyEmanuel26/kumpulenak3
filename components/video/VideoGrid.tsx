@@ -9,16 +9,18 @@ interface VideoGridProps {
   videos: EpornerVideo[];
   showNativeAd?: boolean;
   carouselOnMobile?: boolean;
+  srHeading?: string;
 }
 
 export function VideoGrid({
   videos,
   showNativeAd = true,
   carouselOnMobile = false,
+  srHeading,
 }: VideoGridProps) {
   return (
     <div className="space-y-6">
-      <h2 className="sr-only">Videos List</h2>
+      {srHeading ? <h2 className="sr-only">{srHeading}</h2> : null}
       {carouselOnMobile ? (
         <div className="flex sm:grid sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory sm:snap-none no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
           {videos.map((video, index) => (

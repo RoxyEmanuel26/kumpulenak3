@@ -19,8 +19,8 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.lusthub.web.id"
 // Split video sitemaps into ~1,000-URL segments (~750 KB each) so generation
 // stays <150ms and never stalls Node event loop or triggers Cloudflare HTTP 522.
 const CHUNK_SIZE = 1_000;
-const SITEMAP_INDEX_TTL_MS = 15 * 60 * 1000;   // 15 minutes RAM cache for index
-const SITEMAP_SEGMENT_TTL_MS = 60 * 60 * 1000; // 1 hour RAM cache for video segment XML
+const SITEMAP_INDEX_TTL_MS = 60 * 60 * 1000;     // 1 hour RAM cache for index (conserves Neon CU-hrs)
+const SITEMAP_SEGMENT_TTL_MS = 4 * 60 * 60 * 1000; // 4 hour RAM cache for video segment XML
 const MAX_CACHED_SEGMENTS = 20;
 
 const globalForSitemap = globalThis as unknown as {

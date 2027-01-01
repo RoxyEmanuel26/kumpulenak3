@@ -1,6 +1,7 @@
 import dns from "node:dns";
 import { EpornerSearchResponse, EpornerVideo } from "../../types/eporner";
 import { sql } from "../db";
+import { getCategorySearchTerms } from "../category-config";
 
 // Docker/Pterodactyl containers frequently lack working IPv6 egress while
 // www.eporner.com publishes an AAAA record; prefer IPv4 to avoid 10s connect timeouts.
@@ -318,14 +319,23 @@ export function mapDbVideoToEporner(row: Record<string, unknown>): EpornerVideo 
 }
 
 /**
- * Escapes regex metacharacters and wraps a category/keyword term in PostgreSQL
- * POSIX word boundaries (`\m...\M`) with optional English/Indonesian suffix (`n|s|ns|es`)
- * so e.g. "asian" matches "asian"/"asians" without falsely matching "caucasian",
- * while "indonesia" still matches "indonesia"/"indonesian" and "teen" matches "teens".
+ * Escapes regex metacharacters and wraps category/keyword term(s) in PostgreSQL
+ * POSIX word boundaries (`\m...\M`) with optional English/Indonesian suffix (`n|s|ns|es`).
+ * When `term` matches a Tier-1 category, expands to all curated `queryAliases`
+ * (e.g. "european" → european|czech|french|german|british|...) while still
+ * preventing false partial hits like "asian" matching "caucasian".
  */
 function buildCategoryWordRegex(term: string): string {
-  const escaped = term.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return `\\m${escaped}(?:n|s|ns|es)?\\M`;
+  const aliases = getCategorySearchTerms(term);
+  const terms = aliases.length > 0 ? aliases : [term.trim().toLowerCase()];
+  const escapedParts = terms
+    .filter(Boolean)
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (escapedParts.length === 0) return "";
+  if (escapedParts.length === 1) {
+    return `\\m${escapedParts[0]}(?:n|s|ns|es)?\\M`;
+  }
+  return `\\m(?:${escapedParts.join("|")})(?:n|s|ns|es)?\\M`;
 }
 
 async function fallbackSearchFromDb(params: {
@@ -624,7 +634,7 @@ export async function getCuratedDbFeed(options: {
   }
 }
 
-const SEARCH_TTL = 30 * 60;       // 30 minutes
+const SEARCH_TTL = 60 * 60;       // 60 minutes (keeps Neon Free Tier asleep between sync cycles)
 const VIDEO_TTL  = 6 * 60 * 60;   // 6 hours
 const STATUS_ALIVE_TTL = 2 * 60 * 60; // 2 hours — catches upstream DMCA removals 3x faster without waking Neon DB
 

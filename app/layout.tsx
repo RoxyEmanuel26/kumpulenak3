@@ -29,16 +29,16 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://www.lusthub.web.id"),
   title: {
-    default: "LustHub — Free HD Porn Videos",
+    default: "LustHub: Free HD Porn Videos in 1080p Daily",
     template: "%s — LustHub",
   },
-  description: "LustHub is a fast, free, and modern HD porn video platform. Watch thousands of premium adult videos instantly in high quality.",
+  description: "Watch free 1080p HD porn videos on LustHub. Curated US, European, MILF, Amateur, and global adult channels updated daily with zero registration.",
   openGraph: {
-    title: "LustHub — Free HD Porn Videos",
-    description: "LustHub is a fast, free, and modern HD porn video platform. Watch thousands of premium adult videos instantly in high quality.",
+    title: "LustHub: Free HD Porn Videos in 1080p Daily",
+    description: "Watch free 1080p HD porn videos on LustHub. Curated US, European, MILF, Amateur, and global adult channels updated daily with zero registration.",
     type: "website",
     locale: "en_US",
-    alternateLocale: ["en_GB", "de_DE", "fr_FR", "es_ES", "ja_JP", "ko_KR", "id_ID"],
+    alternateLocale: ["en_GB", "en_CA", "en_AU", "de_DE", "fr_FR", "es_ES", "nl_NL"],
     siteName: "LustHub",
     url: process.env.NEXT_PUBLIC_APP_URL || "https://www.lusthub.web.id",
     images: [
@@ -52,8 +52,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "LustHub — Free HD Porn Videos",
-    description: "Watch thousands of premium adult videos instantly in high quality on LustHub.",
+    title: "LustHub: Free HD Porn Videos in 1080p Daily",
+    description: "Watch curated US, European, and global 1080p HD porn videos free on LustHub with no signup.",
     images: ["/logo.webp"],
   },
   verification: {
@@ -83,6 +83,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <head>
+        <meta httpEquiv="content-language" content="en" />
         <link rel="preconnect" href="https://www.eporner.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.eporner.com" />
       </head>

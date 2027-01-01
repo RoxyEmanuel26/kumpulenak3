@@ -86,6 +86,10 @@ const nextConfig: NextConfig = {
             key: "Cache-Control",
             value: "public, s-maxage=1800, stale-while-revalidate=86400",
           },
+          {
+            key: "Content-Language",
+            value: "en",
+          },
         ],
       },
       {
@@ -97,6 +101,10 @@ const nextConfig: NextConfig = {
             key: "Cache-Control",
             value: "public, s-maxage=3600, stale-while-revalidate=3600",
           },
+          {
+            key: "Content-Language",
+            value: "en",
+          },
         ],
       },
       {
@@ -107,6 +115,10 @@ const nextConfig: NextConfig = {
             key: "Cache-Control",
             value: "public, s-maxage=3600, stale-while-revalidate=86400",
           },
+          {
+            key: "Content-Language",
+            value: "en",
+          },
         ],
       },
       {
@@ -116,6 +128,10 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, s-maxage=86400, stale-while-revalidate=86400",
+          },
+          {
+            key: "Content-Language",
+            value: "en",
           },
         ],
       },

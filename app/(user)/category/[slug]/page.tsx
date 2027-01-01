@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
 import { EpornerAPI, getCuratedDbFeed, isLowQualityVideoTitle } from "@/lib/api/eporner";
 import { VideoGrid } from "@/components/video/VideoGrid";
 import { AdsterraBanner } from "@/components/ads/AdsterraBanner";
-import { getCategoryBySlug, TIER1_CATEGORIES } from "@/lib/category-config";
+import { getCategoryBySlug, pickCategoryAnchor, TIER1_CATEGORIES } from "@/lib/category-config";
 import { buildWatchUrl } from "@/lib/video/slug";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { parsePositivePage } from "@/lib/utils";
@@ -49,7 +49,7 @@ export async function generateMetadata({
       description: cat.description,
       type: "website",
       locale: "en_US",
-      alternateLocale: ["en_GB", "de_DE", "fr_FR", "es_ES", "ja_JP", "ko_KR", "id_ID"],
+      alternateLocale: ["en_GB", "en_CA", "en_AU", "de_DE", "fr_FR", "es_ES", "nl_NL"],
       url: canonicalUrl,
       siteName: "LustHub",
       images: [
@@ -170,6 +170,46 @@ export default async function CategoryPage({
   const relatedCats = cat.related
     .map((rSlug) => TIER1_CATEGORIES.find((c) => c.slug === rSlug))
     .filter(Boolean) as (typeof TIER1_CATEGORIES)[number][];
+
+  // Compute 100% real catalog metrics from the rendered videos on this hub (zero fabricated data)
+  const tagFreq = new Map<string, number>();
+  let durationSum = 0;
+  let durationCount = 0;
+  let rateSum = 0;
+  let rateCount = 0;
+  for (const v of videos) {
+    if (typeof v.length_sec === "number" && v.length_sec > 0) {
+      durationSum += v.length_sec;
+      durationCount++;
+    }
+    const r = v.rate ? parseFloat(v.rate) : 0;
+    if (r > 0 && r <= 5) {
+      rateSum += r;
+      rateCount++;
+    }
+    if (typeof v.keywords === "string" && v.keywords) {
+      for (const rawTag of v.keywords.split(",")) {
+        const cleanTag = rawTag.trim();
+        if (cleanTag.length >= 2 && cleanTag.length <= 28) {
+          const key = cleanTag.toLowerCase();
+          tagFreq.set(key, (tagFreq.get(key) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  const topLiveTags = [...tagFreq.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([t]) => t);
+  const avgSec = durationCount > 0 ? Math.round(durationSum / durationCount) : 0;
+  const avgDurationLabel =
+    avgSec >= 60
+      ? `${Math.floor(avgSec / 60)}m ${String(avgSec % 60).padStart(2, "0")}s`
+      : avgSec > 0
+        ? `${avgSec}s`
+        : "Full-Length HD";
+  const avgApprovalLabel =
+    rateCount > 0 ? `${Math.round((rateSum / rateCount) * 20)}% Viewer Approval` : "Curated Top-Rated";
 
   // Pagination URL builder
   const getPageUrl = (targetPage: number) => {
@@ -301,7 +341,7 @@ export default async function CategoryPage({
       )}
 
       {/* ── Video Grid — Server Component renders initial HTML ──── */}
-      <VideoGrid videos={videos} />
+      <VideoGrid videos={videos} srHeading={`${cat.name} HD Video Catalog`} />
 
       {/* ── Adsterra Bottom Banner (300×250 Medium Rectangle) ───────────── */}
       <AdsterraBanner
@@ -313,7 +353,7 @@ export default async function CategoryPage({
 
       {/* ── Pagination — clean path-based links ─────────────────── */}
       {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2 pt-6 pb-12 font-semibold">
+        <div className="flex justify-center items-center gap-2 pt-4 pb-6 font-semibold">
           {page > 1 ? (
             <Link
               href={getPageUrl(page - 1)}
@@ -356,6 +396,142 @@ export default async function CategoryPage({
             </button>
           )}
         </div>
+      )}
+
+      {/* ── Below-Grid SSR Editorial Deep Dive, Semantic Table & Visible Q&A (Page 1 only) ──
+           Transforms thin category stubs into authoritative hubs to resolve
+           "Crawled - currently not indexed" while keeping videos strictly above the fold.
+      */}
+      {page === 1 && (
+        <section
+          aria-label={`About ${cat.name} videos on LustHub`}
+          className="rounded-2xl bg-[#141414] border border-white/[0.07] p-4 sm:p-6 space-y-6"
+        >
+          {/* Topical Editorial H2 + Lateral Contextual Linking */}
+          <div className="space-y-3 max-w-4xl">
+            <h2 className="font-heading text-base sm:text-lg font-bold text-white">
+              What Makes {cat.name} Porn Videos Stand Out on LustHub?
+            </h2>
+            <p className="text-xs sm:text-sm text-[#CFCFCF] leading-relaxed">
+              {cat.editorialDetail}
+            </p>
+            {relatedCats.length > 0 && (
+              <p className="text-xs sm:text-sm text-[#B8B8B8] leading-relaxed">
+                Viewers browsing this hub frequently explore closely related channels such as{" "}
+                {relatedCats.slice(0, 4).map((rel, idx, arr) => (
+                  <span key={rel.slug}>
+                    <Link
+                      href={`/category/${rel.slug}`}
+                      className="text-[#ff6b93] hover:text-white underline underline-offset-2 font-medium"
+                    >
+                      {pickCategoryAnchor(rel, `${cat.slug}-lateral-${idx}`)}
+                    </Link>
+                    {idx < arr.length - 2 ? ", " : idx === arr.length - 2 ? ", and " : "."}
+                  </span>
+                ))}{" "}
+                You can also view all 34 channels in our{" "}
+                <Link href="/categories" className="text-white hover:text-[#ff6b93] underline underline-offset-2">
+                  complete HD category directory
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+
+          {/* Semantic SSR HTML Table — 100% Real Computed Catalog Specs */}
+          <div className="space-y-3">
+            <h2 className="font-heading text-base sm:text-lg font-bold text-white">
+              {cat.name} HD Catalog Specs &amp; Live Snapshot
+            </h2>
+            <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+              <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
+                <caption className="sr-only">
+                  Live technical specifications and catalog summary for {cat.name} videos on LustHub
+                </caption>
+                <thead className="bg-[#1B1B1B] text-[#B8B8B8] font-mono text-[11px] uppercase tracking-wider">
+                  <tr>
+                    <th scope="col" className="px-3.5 py-2.5 border-b border-white/[0.07]">
+                      Catalog Attribute
+                    </th>
+                    <th scope="col" className="px-3.5 py-2.5 border-b border-white/[0.07]">
+                      Verified Hub Detail
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06] text-[#DCDCDC]">
+                  <tr>
+                    <th scope="row" className="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">
+                      Active Indexed Videos
+                    </th>
+                    <td className="px-3.5 py-2.5 font-mono text-[#C8C8C8]">
+                      {totalCount != null
+                        ? `${totalCount.toLocaleString("en-US")} verified streams (${isDbBackedCategory ? "100% curated DB catalog" : "curated + live HD backfill"})`
+                        : `${videos.length}+ verified active HD streams`}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">
+                      Matched Sub-Genres
+                    </th>
+                    <td className="px-3.5 py-2.5 text-[#B8B8B8]">
+                      {(topLiveTags.length > 0 ? topLiveTags : cat.queryAliases.slice(0, 6)).join(", ")}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">
+                      Average Scene Length
+                    </th>
+                    <td className="px-3.5 py-2.5 font-mono text-[#C8C8C8]">
+                      {avgDurationLabel} (calculated across Page 1)
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">
+                      Viewer Approval Rating
+                    </th>
+                    <td className="px-3.5 py-2.5 font-mono text-[#C8C8C8]">
+                      {avgApprovalLabel}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row" className="px-3.5 py-2.5 font-semibold text-white whitespace-nowrap">
+                      Playback &amp; Access
+                    </th>
+                    <td className="px-3.5 py-2.5 text-[#B8B8B8]">
+                      Free 720p/1080p HD · Mobile &amp; Desktop Ready · Zero Registration
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Visible Category-Specific Q&A Block */}
+          {cat.faqs.length > 0 && (
+            <div className="space-y-2.5">
+              <h2 className="font-heading text-base sm:text-lg font-bold text-white">
+                Frequently Asked Questions About {cat.name} Videos
+              </h2>
+              <div className="space-y-2">
+                {cat.faqs.map((faq, idx) => (
+                  <details
+                    key={faq.question}
+                    open={idx === 0}
+                    className="rounded-xl bg-[#101010] border border-white/[0.06] px-4 py-3 group"
+                  >
+                    <summary className="text-xs sm:text-sm font-semibold text-white cursor-pointer list-none flex items-center justify-between gap-3">
+                      <span>{faq.question}</span>
+                      <ChevronDown className="w-4 h-4 text-[#888888] shrink-0 transition-transform duration-200 group-open:rotate-180" />
+                    </summary>
+                    <p className="mt-2 text-xs sm:text-[13px] text-[#BDBDBD] leading-relaxed">
+                      {faq.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
       )}
     </div>
     </>

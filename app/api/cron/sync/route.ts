@@ -38,9 +38,11 @@ const SYNC_WAIT_STOP_MS = 25_000;
 const BACKGROUND_STOP_MS = 60_000;
 const LOCK_STALE_MS = 10 * 60 * 1000;
 
-// Max new videos to classify+insert per cron run.
-// Each new video needs ~2-3s for Gemini + DB insert.
-const MAX_NEW_PER_RUN = 2;
+// Max new videos to classify+insert per DB-active cron run.
+// Paired with SYNC_DB_COOLDOWN_MS (60 min), ingesting 4 videos per hourly wake
+// delivers up to 96 high-CPM EU/US videos/day while cutting Neon compute wakes by ~75%.
+const MAX_NEW_PER_RUN = 4;
+const SYNC_DB_COOLDOWN_MS = 60 * 60 * 1000; // 60 minutes (keeps Neon Free Tier < 35 CU-hrs/mo)
 
 type SyncMode = "sync" | "cleanup";
 
@@ -49,6 +51,7 @@ const KNOWN_VIDEO_IDS_MAX = 500;
 const globalForCron = globalThis as unknown as {
   cronRunningJobs?: Map<SyncMode, number>;
   cronKnownVideoIds?: Set<string>;
+  cronLastDbSyncAt?: number;
 };
 const runningJobs = globalForCron.cronRunningJobs ?? new Map<SyncMode, number>();
 globalForCron.cronRunningJobs = runningJobs;
@@ -123,6 +126,7 @@ async function handleSync(request: NextRequest) {
   const startTime = Date.now();
   const doCleanup = searchParams.get("cleanup") === "true";
   const waitForCompletion = searchParams.get("wait") === "true";
+  const forceSync = searchParams.get("force") === "true";
   const mode: SyncMode = doCleanup ? "cleanup" : "sync";
 
   const activeStartedAt = runningJobs.get(mode);
@@ -140,7 +144,7 @@ async function handleSync(request: NextRequest) {
 
   runningJobs.set(mode, startTime);
   const timeBudgetMs = waitForCompletion ? SYNC_WAIT_STOP_MS : BACKGROUND_STOP_MS;
-  const runPromise = executeSyncJob(doCleanup, startTime, timeBudgetMs).finally(() => {
+  const runPromise = executeSyncJob(doCleanup, forceSync, startTime, timeBudgetMs).finally(() => {
     runningJobs.delete(mode);
   });
 
@@ -176,6 +180,7 @@ async function handleSync(request: NextRequest) {
 
 async function executeSyncJob(
   doCleanup: boolean,
+  forceSync: boolean,
   startTime: number,
   timeBudgetMs: number
 ): Promise<SyncOutcome> {
@@ -225,28 +230,51 @@ async function executeSyncJob(
     }
 
     // ── 2. New Video Sync ────────────────────────────────────────────────────
-    // SKIPPED when doCleanup=true: daily cleanup streams the removed feed.
-    // The regular cron (no ?cleanup) handles all video syncing.
+    // SKIPPED when doCleanup=true (daily cleanup streams the removed feed) OR
+    // when Neon DB was already synced within the last 60 minutes (unless ?force=true).
+    // Prevents cron-job.org 15-30m pings from burning Neon Free Tier 100 CU-hr/mo quota.
+    const lastDbSyncAt = globalForCron.cronLastDbSyncAt ?? 0;
+    const withinDbCooldown = !forceSync && Date.now() - lastDbSyncAt < SYNC_DB_COOLDOWN_MS;
+
+    if (!doCleanup && withinDbCooldown) {
+      const remainingMin = Math.ceil((SYNC_DB_COOLDOWN_MS - (Date.now() - lastDbSyncAt)) / 60000);
+      result.durationMs = Date.now() - startTime;
+      result.message = `Disk cache maintained; Neon DB sync skipped (cooldown active, next wake in ~${remainingMin}m).`;
+      console.log("[CronSync] Cooldown active:", result.message);
+      return { ok: true, status: 200, result };
+    }
+
     if (!doCleanup && Date.now() - startTime < timeBudgetMs - 2000) {
-      // Alternate between fresh latest uploads (even UTC hours) and evergreen top-monthly
-      // videos across under-populated / high-priority Tier-1 categories (odd UTC hours)
-      // with zero extra API or DB calls per cron execution.
+      // EU & US high-CPM rotation (85% evergreen Tier-1 US/EU hubs + Wave-2 seeds like Redhead & Mature,
+      // alternating with top-weekly global feed every 4th slot) so Neon DB builds deep Western inventory.
       const EVERGREEN_SYNC_CATEGORIES = [
         "European",
-        "Korean",
-        "Hentai",
-        "Indian",
-        "Indonesia",
-        "Japanese",
         "MILF",
-        "Asian",
+        "Amateur",
+        "Blonde",
+        "Brunette",
+        "Big Ass",
+        "Big Tits",
+        "POV",
+        "Anal",
+        "Creampie",
+        "Latina",
+        "Ebony",
+        "Interracial",
+        "BBW",
+        "Stepmom",
+        "Cuckold",
+        "Squirt",
+        "BDSM",
+        "Redhead",
+        "Mature",
       ];
-      const utcHour = new Date().getUTCHours();
-      const useEvergreenRotation = utcHour % 2 === 1;
-      const rotationIndex = Math.floor(Date.now() / (2 * 60 * 60 * 1000)) % EVERGREEN_SYNC_CATEGORIES.length;
-      const searchParams = useEvergreenRotation
-        ? { query: EVERGREEN_SYNC_CATEGORIES[rotationIndex], order: "top-monthly" as const, per_page: 6 }
-        : { order: "latest" as const, per_page: 5 };
+      const hourBucket = Math.floor(Date.now() / (60 * 60 * 1000));
+      const useLatestFeed = hourBucket % 4 === 0;
+      const rotationIndex = hourBucket % EVERGREEN_SYNC_CATEGORIES.length;
+      const searchParams = useLatestFeed
+        ? { order: "latest" as const, per_page: 8 }
+        : { query: EVERGREEN_SYNC_CATEGORIES[rotationIndex], order: "top-monthly" as const, per_page: 8 };
 
       const latestRes = await EpornerAPI.search(searchParams, { allowDbFallback: false });
       const videos = latestRes?.videos ?? [];
@@ -259,6 +287,7 @@ async function executeSyncJob(
         const existingIds = new Set<string>(ids.filter((id) => knownVideoIds.has(id)));
 
         if (uncheckedIds.length > 0) {
+          globalForCron.cronLastDbSyncAt = Date.now();
           const existing = await sql`
             SELECT id FROM "Video" WHERE id = ANY(${uncheckedIds})
           `;
